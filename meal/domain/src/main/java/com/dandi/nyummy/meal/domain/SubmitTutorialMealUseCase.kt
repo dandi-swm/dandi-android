@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.domain
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.domain.base.BaseUseCase
 import com.dandi.nyummy.common.domain.error.CommonErrorPolicy
 import com.dandi.nyummy.common.domain.error.runSuspendCatching
@@ -16,8 +17,8 @@ import javax.inject.Inject
 
 /** 튜토리얼 식사 기록 결과. */
 sealed interface TutorialMealResult {
-    /** 기록이 접수됐다. 평소처럼 [meal]로 연출을 이어 간다. */
-    data class Accepted(val meal: CreatedMealVO) : TutorialMealResult
+    /** 기록이 접수됐다. 평소처럼 [meal]로 연출을 이어 간다. [cutscene]은 서버가 고른 컷신이다(옛 서버는 null). */
+    data class Accepted(val meal: CreatedMealVO, val cutscene: MealCutsceneResultVO? = null) : TutorialMealResult
 
     /** 이미 튜토리얼 식사를 했다(다른 기기에서 먼저 마침). 연출 없이 돌아간다. */
     data object AlreadyCompleted : TutorialMealResult
@@ -58,9 +59,9 @@ class SubmitTutorialMealUseCase @Inject constructor(
         },
         onUnknownError = { showRetryNotice() },
     ) {
-        repository.createTutorialMeal()
+        val cutscene = repository.createTutorialMeal()
         finishMealTutorial(startAfterMeal = true)
-        TutorialMealResult.Accepted(TutorialMeal)
+        TutorialMealResult.Accepted(TutorialMeal, cutscene)
     }
 
     /**

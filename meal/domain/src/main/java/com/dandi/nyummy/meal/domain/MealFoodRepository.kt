@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.domain
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.meal.entity.FoundFoodVO
 import com.dandi.nyummy.meal.entity.MealFoodConfirmVO
 
@@ -11,9 +12,9 @@ interface MealFoodRepository {
 
     /**
      * 사용자가 고른 음식 목록 전체를 보낸다. 서버는 받은 목록으로 바로 영양 계산을 시작하고, 목록에 없는 기존 줄은 지운다.
-     * 맨 위 줄이 대표 음식이다.
+     * 맨 위 줄이 대표 음식이다. 서버가 이번 기록의 컷신을 골랐으면 돌려준다(옛 서버·다시 보낸 식사는 null).
      */
-    suspend fun submitFoods(mealId: Long, foods: List<FoundFoodVO>)
+    suspend fun submitFoods(mealId: Long, foods: List<FoundFoodVO>): MealCutsceneResultVO?
 
     /** 기록 직후의 식사를 취소한다. 하루 기록 횟수와 보상 상자는 되돌아가지 않는다. */
     suspend fun cancelMeal(mealId: Long)

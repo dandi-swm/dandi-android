@@ -107,7 +107,7 @@ import kotlinx.coroutines.flow.first
 internal fun MealCeremony(
     photoPath: String,
     stage: MealCeremonyStage,
-    cutscene: MealCutscene,
+    cutscene: MealCutscene?,
     rewardBoxGrade: RewardBoxGrade,
     sendsRewardBox: Boolean,
     roomBackgroundUrl: String?,
@@ -152,7 +152,7 @@ internal fun MealCeremony(
             MealCeremonyStage.Waiting -> return@LaunchedEffect
 
             // 2. 맛보기 컷신. 접수될 때 정한 컷신을 끝까지 튼다. 애니메이션을 끄면 곧장 넘어간다.
-            MealCeremonyStage.Reaction -> if (!reducedMotion) {
+            MealCeremonyStage.Reaction -> if (!reducedMotion && cutscene != null) {
                 holdsCutscene = true
                 delay(cutscene.spec.totalMillis)
             }
@@ -215,7 +215,8 @@ internal fun MealCeremony(
         if (showsAte) {
             MealEnding(
                 photoPath = photoPath,
-                cutscene = cutscene,
+                // 앱이 모르는 컷신이라 리액션을 건너뛴 기록은 기본 띠욧의 마지막 그림에서 접는다.
+                cutscene = cutscene ?: MealCutscene.Tiyot,
                 title = if (giftDelivered) R.string.meal_ceremony_box_sent else R.string.meal_record_done_title,
                 showDone = stage == MealCeremonyStage.Finished,
                 playIntro = !reducedMotion && stage == MealCeremonyStage.Ate,
@@ -229,7 +230,7 @@ internal fun MealCeremony(
 
         // 애니메이션을 끄면 컷신은 곧장 지나가므로 그리지 않는다. 컷신 바탕은 시스템 바 뒤까지 깔린다.
         val showsCutscene = stage == MealCeremonyStage.Reaction || (stage == MealCeremonyStage.Ate && holdsCutscene)
-        if (showsCutscene && !reducedMotion) {
+        if (showsCutscene && !reducedMotion && cutscene != null) {
             CutscenePlayer(spec = cutscene.spec, modifier = Modifier.fillMaxSize())
         }
 

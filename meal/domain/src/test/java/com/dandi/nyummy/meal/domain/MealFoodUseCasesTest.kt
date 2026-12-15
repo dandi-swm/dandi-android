@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.domain
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.domain.error.HttpResponseException
 import com.dandi.nyummy.common.domain.error.HttpResponseStatus
 import com.dandi.nyummy.common.domain.helper.StringResource
@@ -35,7 +36,7 @@ class MealFoodUseCasesTest {
     fun `고른 음식을 서버가 받으면 접수고 안내하지 않는다`() = runBlocking {
         val result = submitFoods(7L, foods)
 
-        assertEquals(Result.success(SubmitMealFoodsResult.ACCEPTED), result)
+        assertEquals(Result.success(SubmitMealFoodsResult.Accepted()), result)
         assertEquals(listOf(7L to foods), repository.submitted)
         assertTrue(messageHelper.snackBars.isEmpty())
     }
@@ -46,7 +47,7 @@ class MealFoodUseCasesTest {
 
         val result = submitFoods(7L, foods)
 
-        assertEquals(Result.success(SubmitMealFoodsResult.CLOSED), result)
+        assertEquals(Result.success(SubmitMealFoodsResult.Closed), result)
         assertEquals(listOf(StringResource.MEAL_FOODS_ALREADY_ANALYZING.name), messageHelper.snackBars.map { it.messageText })
     }
 
@@ -54,7 +55,7 @@ class MealFoodUseCasesTest {
     fun `지워진 식사에 보내도 닫으라고 돌려준다`() = runBlocking {
         repository.error = httpException(404, MealErrorType.MEAL_NOT_FOUND.type)
 
-        assertEquals(Result.success(SubmitMealFoodsResult.CLOSED), submitFoods(7L, foods))
+        assertEquals(Result.success(SubmitMealFoodsResult.Closed), submitFoods(7L, foods))
         assertEquals(listOf(StringResource.MEAL_FOODS_MEAL_GONE.name), messageHelper.snackBars.map { it.messageText })
     }
 
@@ -147,9 +148,10 @@ class MealFoodUseCasesTest {
             return confirm
         }
 
-        override suspend fun submitFoods(mealId: Long, foods: List<FoundFoodVO>) {
+        override suspend fun submitFoods(mealId: Long, foods: List<FoundFoodVO>): MealCutsceneResultVO? {
             error?.let { throw it }
             submitted += mealId to foods
+            return null
         }
 
         override suspend fun cancelMeal(mealId: Long) {

@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.presentation
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -1027,9 +1028,12 @@ class MealRecordViewModelTest {
         var tutorialCount = 0
         var tutorialError: Exception? = null
 
-        override suspend fun createTutorialMeal() {
+        var tutorialCutscene: MealCutsceneResultVO? = null
+
+        override suspend fun createTutorialMeal(): MealCutsceneResultVO? {
             tutorialCount++
             tutorialError?.let { throw it }
+            return tutorialCutscene
         }
     }
 

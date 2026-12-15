@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.data
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.meal.data.dto.MealFoodRequestDTO
 import com.dandi.nyummy.meal.data.dto.UpdateMealFoodsRequestDTO
 import com.dandi.nyummy.meal.domain.MealFoodRepository
@@ -13,9 +14,8 @@ class MealFoodRepositoryImpl(
     override suspend fun getFoundFoods(mealId: Long): MealFoodConfirmVO =
         dataSource.getMealFoods(mealId).toVO()
 
-    override suspend fun submitFoods(mealId: Long, foods: List<FoundFoodVO>) {
-        dataSource.updateMealFoods(mealId, UpdateMealFoodsRequestDTO(foods.map { it.toRequest() }))
-    }
+    override suspend fun submitFoods(mealId: Long, foods: List<FoundFoodVO>): MealCutsceneResultVO? =
+        dataSource.updateMealFoods(mealId, UpdateMealFoodsRequestDTO(foods.map { it.toRequest() })).cutscene?.toVO()
 
     override suspend fun cancelMeal(mealId: Long) {
         dataSource.cancelMeal(mealId)
