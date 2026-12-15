@@ -18,7 +18,7 @@ class MealCutsceneDTOTest {
 
     @Test
     fun `2단계 필드가 더해져도 id만 읽는다`() {
-        val dto = json.decodeFromString<TutorialMealDTO>("""{"cutscene":{"cutsceneId":13,"bundleId":"MORNING","isFirst":true}}""")
+        val dto = json.decodeFromString<MealFoodsStatusDTO>("""{"cutscene":{"cutsceneId":13,"bundleId":"MORNING","isFirst":true}}""")
 
         assertEquals(MealCutsceneResultVO(cutsceneId = 13), dto.cutscene?.toVO())
     }
