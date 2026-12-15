@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Android 17(targetSdk 37)은 앱이 사설 주소(에뮬레이터의 10.0.2.2, 같은 와이파이의 PC)에 붙는 것을 막는다.
+         로컬 서버로 확인하는 debug 빌드만 이 권한을 선언하고, adb shell pm grant 로 준다. release 는 운영 서버만 쓰므로 넣지 않는다. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <!-- 디버그 빌드는 런처에서 release 와 구분되도록 이름에 표시를 붙인다. 아이콘의 "디버그" 띠는 src/debug/res/mipmap-* 가 덮어쓴다. -->
     <application
         android:label="@string/debug_app_name"
