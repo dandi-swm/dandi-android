@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.presentation
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -800,6 +801,19 @@ class MealRecordViewModelTest {
         assertEquals(MealSubmitStatus.Accepted(RewardBoxGrade.GOLD), viewModel.ceremony().submit)
         assertFalse(tutorialHelper.mealRequired)
         assertTrue(tutorialHelper.started)
+    }
+
+    @Test
+    fun `튜토리얼 식사 뒤에는 무작위로 고르지 않고 늘 기본 띠욧을 튼다`() = runTest(testDispatcher) {
+        tutorialHelper.mealRequired = true
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertEquals(MealCutscene.Tiyot, viewModel.ceremony().cutscene)
+        assertEquals(1, viewModel.ceremony().cutscene?.id)
     }
 
     @Test
