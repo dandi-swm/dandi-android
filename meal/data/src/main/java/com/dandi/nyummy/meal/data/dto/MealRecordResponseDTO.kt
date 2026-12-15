@@ -95,17 +95,7 @@ data class MealFoodsStatusDTO(
 )
 
 /**
- * POST /api/v1/meals/tutorial 응답. 도감 앱이면 200과 이 본문, 옛 앱이면 204로 본문이 없다.
- *
- * @property cutscene 서버가 고른 컷신
- */
-@Serializable
-data class TutorialMealDTO(
-    val cutscene: MealCutsceneDTO? = null,
-)
-
-/**
- * 접수 응답 안의 컷신 결과. 컷신을 고르는 서버만 준다.
+ * 음식 목록 보내기 응답 안의 컷신 결과. 컷신을 고르는 서버만 준다(튜토리얼 식사는 204라 주지 않는다).
  *
  * @property cutsceneId 재생할 컷신의 숫자 id. 숫자가 아니면(문자열 id를 주던 서버) 쓰지 않는다
  */

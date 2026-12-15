@@ -452,7 +452,7 @@ class MealRecordViewModel @Inject constructor(
                     when (result) {
                         is TutorialMealResult.Accepted -> {
                             waitMinimum(startedAt)
-                            dispatch(submitSucceeded(result.meal.rewardBoxGrade, result.cutscene))
+                            dispatch(MealRecordReducerEvent.SubmitSucceeded(result.meal.rewardBoxGrade, TutorialCutscene))
                         }
                         TutorialMealResult.AlreadyCompleted -> finishRecord()
                     }
@@ -468,10 +468,6 @@ class MealRecordViewModel @Inject constructor(
     private suspend fun waitMinimum(startedAt: TimeSource.Monotonic.ValueTimeMark) {
         delay((MIN_WAIT_MILLIS - startedAt.elapsedNow().inWholeMilliseconds).coerceAtLeast(0L))
     }
-
-    /** 접수되면 이번에 틀 컷신을 함께 정한다. */
-    private fun submitSucceeded(rewardBoxGrade: RewardBoxGrade, server: MealCutsceneResultVO? = null) =
-        MealRecordReducerEvent.SubmitSucceeded(rewardBoxGrade, cutsceneOf(server))
 
     /**
      * 틀 컷신. 서버가 골랐으면 그 숫자 id의 컷신이고, 옛 서버라 고르지 않았으면 지금처럼 앱이 고른다(시간대는 기기 타임존 기준).
@@ -612,3 +608,9 @@ private val MealRecordUIState.analyticsStage: String
  * 냐미가 숟가락을 들고 두근두근 기다리는 장면을 2초쯤 보여 준다.
  */
 private const val MIN_WAIT_MILLIS = 3_000L
+
+/**
+ * 튜토리얼 식사 뒤에 트는 컷신. 서버는 튜토리얼에서 컷신을 고르지 않고(204) 도감에도 넣지 않으므로,
+ * 무작위로 고르지 않고 늘 기본 편(id 1, 기본 띠욧)을 튼다.
+ */
+private val TutorialCutscene = MealCutscene.Tiyot

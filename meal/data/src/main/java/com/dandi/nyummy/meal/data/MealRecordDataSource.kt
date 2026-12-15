@@ -5,7 +5,6 @@ import com.dandi.nyummy.meal.data.dto.CreateMealRequestDTO
 import com.dandi.nyummy.meal.data.dto.CreatedMealDTO
 import com.dandi.nyummy.meal.data.dto.MealFoodConfirmDTO
 import com.dandi.nyummy.meal.data.dto.MealFoodsStatusDTO
-import com.dandi.nyummy.meal.data.dto.TutorialMealDTO
 import com.dandi.nyummy.meal.data.dto.UpdateMealFoodsRequestDTO
 
 class MealRecordDataSource(
@@ -15,12 +14,8 @@ class MealRecordDataSource(
         checkResponse(apiService.createMeal(request))
 
     /** 본문 없는 204가 성공이다. */
-    /** 도감 앱이면 200과 본문, 옛 서버는 204로 본문이 없어 null이다. */
-    suspend fun createTutorialMeal(): TutorialMealDTO? {
-        val response = apiService.createTutorialMeal()
-        if (response.isSuccessful) return response.body()
-        throw response.toHttpResponseException()
-    }
+    suspend fun createTutorialMeal(): Unit =
+        checkResponse(apiService.createTutorialMeal())
 
     suspend fun getMealFoods(mealId: Long): MealFoodConfirmDTO =
         checkResponse(apiService.getMealFoods(mealId))

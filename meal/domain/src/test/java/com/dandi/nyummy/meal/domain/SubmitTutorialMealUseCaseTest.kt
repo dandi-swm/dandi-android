@@ -1,6 +1,5 @@
 package com.dandi.nyummy.meal.domain
 
-import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.domain.error.HttpResponseException
 import com.dandi.nyummy.common.domain.error.HttpResponseStatus
 import com.dandi.nyummy.common.domain.helper.TutorialHelper
@@ -122,9 +121,8 @@ class SubmitTutorialMealUseCaseTest {
         override suspend fun issueImageUploadUrl(photoPath: String) = MealImageUploadVO()
         override suspend fun uploadImage(uploadTarget: MealImageUploadVO, photoPath: String) = Unit
         override suspend fun createMeal(imageKey: String): CreatedMealVO = CreatedMealVO.empty
-        override suspend fun createTutorialMeal(): MealCutsceneResultVO? {
+        override suspend fun createTutorialMeal() {
             error?.let { throw it }
-            return null
         }
     }
 

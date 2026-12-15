@@ -1,6 +1,5 @@
 package com.dandi.nyummy.meal.data
 
-import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.data.image.ImageUploadDataSource
 import com.dandi.nyummy.common.data.image.ImageUploadPurpose
 import com.dandi.nyummy.meal.data.dto.CreateMealRequestDTO
@@ -50,8 +49,9 @@ class MealRecordRepositoryImpl(
     override suspend fun createMeal(imageKey: String) =
         dataSource.createMeal(CreateMealRequestDTO(imageKey)).toVO()
 
-    override suspend fun createTutorialMeal(): MealCutsceneResultVO? =
-        dataSource.createTutorialMeal()?.cutscene?.toVO()
+    override suspend fun createTutorialMeal() {
+        dataSource.createTutorialMeal()
+    }
 
     private companion object {
         const val IMAGE_CONTENT_TYPE = "image/jpeg"

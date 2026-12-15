@@ -163,7 +163,7 @@ class SubmitMealUseCaseTest {
         override suspend fun uploadImage(uploadTarget: MealImageUploadVO, photoPath: String) = Unit
         override suspend fun createMeal(imageKey: String): CreatedMealVO =
             createMealError?.let { throw it } ?: CreatedMeal
-        override suspend fun createTutorialMeal() = null
+        override suspend fun createTutorialMeal() = Unit
     }
 
     internal class FakeNavigationHelper : NavigationHelper {

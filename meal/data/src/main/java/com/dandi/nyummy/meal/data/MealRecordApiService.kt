@@ -5,7 +5,6 @@ import com.dandi.nyummy.meal.data.dto.CreatedMealDTO
 import retrofit2.Response
 import com.dandi.nyummy.meal.data.dto.MealFoodConfirmDTO
 import com.dandi.nyummy.meal.data.dto.MealFoodsStatusDTO
-import com.dandi.nyummy.meal.data.dto.TutorialMealDTO
 import com.dandi.nyummy.meal.data.dto.UpdateMealFoodsRequestDTO
 import retrofit2.http.GET
 import retrofit2.http.PUT
@@ -38,7 +37,7 @@ interface MealRecordApiService {
 
     /** 튜토리얼 식사 생성 */
     @POST(TUTORIAL_MEAL_PATH)
-    suspend fun createTutorialMeal(): Response<TutorialMealDTO>
+    suspend fun createTutorialMeal(): Response<Unit>
 
     companion object {
         const val MEALS_V2_PATH = "/api/v2/meals"

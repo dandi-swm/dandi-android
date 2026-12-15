@@ -908,10 +908,9 @@ class HomeViewModelTest {
         override suspend fun issueImageUploadUrl(photoPath: String) = MealImageUploadVO()
         override suspend fun uploadImage(uploadTarget: MealImageUploadVO, photoPath: String) = Unit
         override suspend fun createMeal(imageKey: String) = CreatedMealVO.empty
-        override suspend fun createTutorialMeal(): com.dandi.nyummy.meal.entity.MealCutsceneResultVO? {
+        override suspend fun createTutorialMeal() {
             tutorialMealCount++
             tutorialMealError?.let { throw it }
-            return null
         }
     }
 
