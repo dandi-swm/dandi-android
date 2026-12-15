@@ -243,6 +243,46 @@ class MealRecordViewModelTest {
     }
 
     @Test
+    fun `서버가 고른 컷신 id면 그 컷신을 튼다`() = runTest(testDispatcher) {
+        foodRepository.submitCutscene = MealCutsceneResultVO(cutsceneId = 45)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(MealCutscene.ConvenienceStore, viewModel.ceremony().cutscene)
+        assertEquals(MealCeremonyStage.Reaction, viewModel.ceremony().stage)
+    }
+
+    @Test
+    fun `서버가 앱이 모르는 컷신 id를 고르면 다른 편을 틀지 않고 리액션을 건너뛴다`() = runTest(testDispatcher) {
+        foodRepository.submitCutscene = MealCutsceneResultVO(cutsceneId = 999)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.ceremony().cutscene)
+        assertEquals(MealCeremonyStage.Ate, viewModel.ceremony().stage)
+        assertTrue(viewModel.uiState.value.isSubmitSucceeded)
+    }
+
+    @Test
+    fun `서버가 컷신을 주지 않으면 앱이 고른다`() = runTest(testDispatcher) {
+        foodRepository.submitCutscene = null
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.ceremony().cutscene != null)
+        assertEquals(MealCeremonyStage.Reaction, viewModel.ceremony().stage)
+    }
+
+    @Test
     fun `이름으로 추가한 음식도 같이 가져간다`() = runTest(testDispatcher) {
         val viewModel = createViewModel()
         submitPhoto(viewModel)
