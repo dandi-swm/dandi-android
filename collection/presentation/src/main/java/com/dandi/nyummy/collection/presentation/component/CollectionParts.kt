@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -23,16 +25,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.collection.entity.CutsceneBundleProgressVO
 import com.dandi.nyummy.collection.entity.CutsceneBundleRewardStatus
 import com.dandi.nyummy.collection.presentation.R
 import com.dandi.nyummy.collection.presentation.model.chipRes
+import com.dandi.nyummy.collection.entity.CutsceneVO
+import com.dandi.nyummy.collection.presentation.model.cutsceneName
+import com.dandi.nyummy.collection.presentation.model.lockedCaptionRes
 import com.dandi.nyummy.collection.presentation.model.nameRes
 import com.dandi.nyummy.common.presentation.R as CommonR
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyButton
@@ -43,6 +50,9 @@ import com.dandi.nyummy.common.presentation.designsystem.component.NyummyLinearP
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyText
 import com.dandi.nyummy.common.presentation.designsystem.foundation.nyummyClickable
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** 기존 빨간 점(9, content/danger, bg/surface 테두리 1). 우편함 버튼·하단 탭과 같다. */
 @Composable
@@ -248,6 +258,121 @@ internal fun CollectionBundleRow(
     }
 }
 
+/**
+ * 컷신 카드. 2:3 그림 아래에 글 두 줄.
+ * 모은 카드는 컷신 그림, 이름, 처음 만난 날이고 NEW면 왼쪽 위에 NEW 알약을 단다.
+ * 못 모은 카드는 밑그림과 ???, 묶음별 안내이고 희귀는 크림 바탕에 오른쪽 위 별을 단다.
+ */
+@Composable
+internal fun CutsceneCard(
+    cutscene: CutsceneVO,
+    rare: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = NyummyTheme.colors
+    val locked = !cutscene.isCollected
+    Column(
+        modifier = modifier.nyummyClickable(onClick = onClick, singleClick = true),
+        verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s8),
+    ) {
+        val shape = RoundedCornerShape(NyummyTheme.radius.s)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(CardRatio)
+                .clip(shape)
+                .background(
+                    when {
+                        !locked -> colors.bg.surfaceSunken
+                        rare -> colors.bg.promoSubtle
+                        else -> colors.bg.actionTonal
+                    },
+                )
+                .border(NyummyTheme.borderWidth.hairline, if (locked) LockedRimColor() else colors.border.subtle, shape),
+        ) {
+            CutsceneArt(cutsceneId = cutscene.cutsceneId, locked = locked, modifier = Modifier.fillMaxSize())
+            if (cutscene.isNew) {
+                NewTag(Modifier.padding(NyummyTheme.spacing.s8))
+            }
+            if (locked && rare) {
+                RareStar(
+                    size = CardStarSize,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = NyummyTheme.spacing.s8, end = NyummyTheme.spacing.s8),
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s2)) {
+            NyummyText(
+                text = if (locked) stringResource(R.string.collection_locked_name) else cutsceneName(cutscene),
+                style = NyummyTheme.typography.labelM,
+                color = if (locked) colors.content.secondary else colors.content.primary,
+                maxLines = 1,
+            )
+            NyummyText(
+                text = if (locked) stringResource(cutscene.bundle.lockedCaptionRes) else shortDate(cutscene.firstMetAt),
+                style = NyummyTheme.typography.bodyS,
+                color = colors.content.tertiary,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** NEW 알약(`Tag` Style=Brand와 같은 값). */
+@Composable
+internal fun NewTag(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .background(NyummyTheme.colors.bg.brandSubtle, RoundedCornerShape(NyummyTheme.radius.xs))
+            .padding(horizontal = NyummyTheme.spacing.s6, vertical = NewTagVerticalPadding),
+    ) {
+        NyummyText(
+            text = stringResource(R.string.collection_new),
+            style = NyummyTheme.typography.labelS,
+            color = NyummyTheme.colors.content.brand,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 희귀 별(data/coin). */
+@Composable
+internal fun RareStar(size: Dp, modifier: Modifier = Modifier) {
+    Icon(
+        painter = painterResource(CommonR.drawable.nyummy_ic_star_filled),
+        contentDescription = stringResource(R.string.collection_rare_description),
+        tint = NyummyTheme.colors.data.coin,
+        modifier = modifier.size(size),
+    )
+}
+
+/** 못 모은 그림의 안쪽 테두리(검정 5%). */
+@Composable
+internal fun LockedRimColor() = NyummyTheme.colors.content.primary.copy(alpha = LockedRimAlpha)
+
+/** 카드의 처음 만난 날("12월 3일", 기기 언어 형식, 연도 없음). */
+@Composable
+internal fun shortDate(date: ZonedDateTime?): String {
+    date ?: return ""
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
+    return date.format(DateTimeFormatter.ofPattern(pattern, locale))
+}
+
+/** 상세의 처음 만난 날("2026년 12월 3일", 기기 언어 형식). */
+@Composable
+internal fun longDate(date: ZonedDateTime?): String {
+    date ?: return ""
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
+}
+
+/** 카드 그림 비율(가로 2 : 세로 3). */
+internal const val CardRatio = 2f / 3f
+
 private val HeaderHeight = 40.dp
 private val CountPillBorder = 2.dp
 private val CountPillPadding = 14.dp
@@ -258,4 +383,7 @@ private val RowVerticalPadding = 14.dp
 private val CoinSize = 14.dp
 private const val ClaimedCoinAlpha = 0.5f
 private val ClaimButtonHeight = 32.dp
+private val CardStarSize = 13.dp
+private val NewTagVerticalPadding = 3.dp
+private const val LockedRimAlpha = 0.05f
 private val UnreadDotSize = 9.dp
