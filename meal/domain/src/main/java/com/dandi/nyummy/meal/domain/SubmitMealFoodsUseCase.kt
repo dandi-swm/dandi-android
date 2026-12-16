@@ -14,7 +14,7 @@ import javax.inject.Inject
 
 /** 고른 음식 목록을 보낸 결과. */
 sealed interface SubmitMealFoodsResult {
-    /** 서버가 받았다. 받은 목록으로 영양 계산을 시작한다. [cutscene]은 서버가 고른 컷신이다(옛 서버는 null). */
+    /** 서버가 받았다. 받은 목록으로 영양 계산을 시작한다. [cutscene]은 서버가 고른 컷신이다(없으면 null, 이때는 컷신을 틀지 않는다). */
     data class Accepted(val cutscene: MealCutsceneResultVO? = null) : SubmitMealFoodsResult
 
     /** 더는 고를 수 없는 식사다(이미 영양 계산을 시작했거나 지워졌다). 안내는 이미 했고, 고르기 화면을 닫으면 된다. */

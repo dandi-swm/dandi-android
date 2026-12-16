@@ -115,8 +115,8 @@ internal class FakeMealFoodRepository : MealFoodRepository {
         return confirm
     }
 
-    /** 서버가 고른 컷신. null이면 옛 서버처럼 앱이 고른다. */
-    var submitCutscene: MealCutsceneResultVO? = null
+    /** 서버가 고른 컷신. 기본은 첫 접수처럼 1번이고, null이면 컷신이 없다. */
+    var submitCutscene: MealCutsceneResultVO? = MealCutsceneResultVO(cutsceneId = 1)
 
     override suspend fun submitFoods(mealId: Long, foods: List<FoundFoodVO>): MealCutsceneResultVO? {
         submitGate?.await()

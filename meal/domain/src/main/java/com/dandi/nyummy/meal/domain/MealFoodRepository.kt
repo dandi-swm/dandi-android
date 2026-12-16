@@ -12,7 +12,7 @@ interface MealFoodRepository {
 
     /**
      * 사용자가 고른 음식 목록 전체를 보낸다. 서버는 받은 목록으로 바로 영양 계산을 시작하고, 목록에 없는 기존 줄은 지운다.
-     * 맨 위 줄이 대표 음식이다. 서버가 이번 기록의 컷신을 골랐으면 돌려준다(옛 서버·다시 보낸 식사는 null).
+     * 맨 위 줄이 대표 음식이다. 서버가 이번 기록의 컷신을 골랐으면 돌려준다(첫 접수가 아니면 null).
      */
     suspend fun submitFoods(mealId: Long, foods: List<FoundFoodVO>): MealCutsceneResultVO?
 

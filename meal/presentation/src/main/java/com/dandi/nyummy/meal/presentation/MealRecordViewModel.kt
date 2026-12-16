@@ -8,7 +8,6 @@ import com.dandi.nyummy.common.domain.helper.MessageHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
 import com.dandi.nyummy.common.domain.helper.TutorialHelper
 import com.dandi.nyummy.common.domain.message.IconType
-import com.dandi.nyummy.common.entity.time.DeviceTime
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyTutorialLesson
 import com.dandi.nyummy.common.presentation.mvi.MviViewModel
 import com.dandi.nyummy.home.domain.HomePage
@@ -470,15 +469,11 @@ class MealRecordViewModel @Inject constructor(
     }
 
     /**
-     * 틀 컷신. 서버가 골랐으면 그 숫자 id의 컷신이고, 옛 서버라 고르지 않았으면 지금처럼 앱이 고른다(시간대는 기기 타임존 기준).
-     * 서버가 이 앱이 모르는 id(앱보다 나중에 추가된 컷신)를 골랐으면 null이고, 다른 컷신으로 바꿔 틀지 않고 리액션을 건너뛴다.
+     * 틀 컷신. 서버가 고른 숫자 id의 컷신이다. 서버가 컷신을 주지 않았으면(null) 컷신이 없는 것이라 앱이 대신 고르지 않는다.
+     * 서버가 이 앱이 모르는 id(앱보다 나중에 추가된 컷신)를 골랐을 때도 null이다. 둘 다 리액션을 건너뛴다.
      */
     private fun cutsceneOf(server: MealCutsceneResultVO?): MealCutscene? =
-        if (server != null) {
-            MealCutscene.fromId(server.cutsceneId)
-        } else {
-            DeviceTime.now().let { now -> pickMealCutscene(now.hour, now.dayOfWeek) }
-        }
+        server?.let { MealCutscene.fromId(it.cutsceneId) }
 
     /**
      * 연출 장면 [finished] 의 움직임이 끝나면 다음 장면으로 넘긴다. 다음 장면이 없으면 연출을 마치고 홈으로 간다.

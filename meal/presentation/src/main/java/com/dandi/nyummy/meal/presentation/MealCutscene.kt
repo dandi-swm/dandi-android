@@ -4,7 +4,7 @@ import java.time.DayOfWeek
 import kotlin.random.Random
 
 /**
- * 기록이 접수된 뒤 재생하는 맛보기 컷신. 무엇을 틀지는 서버가 고르고, 옛 서버면 [pickMealCutscene] 이 정한다.
+ * 기록이 접수된 뒤 재생하는 맛보기 컷신. 무엇을 틀지는 서버가 고른다([pickMealCutscene]은 디버그 화면용).
  *
  * [id]는 서버 컷신 테이블의 숫자 id다. 음식 아이콘(`NyummyFoodIcons`)처럼 서버는 id만 주고, 앱은 그 id로 그림과
  * 재생 정의를 찾는다. id는 묶음 순서로 매겼고(평소 1-12, 아침 13-24, 점심 25-32, 저녁 33-40, 야식 41-50,
