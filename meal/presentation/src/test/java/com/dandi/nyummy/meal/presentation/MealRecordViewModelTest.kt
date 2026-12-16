@@ -271,7 +271,7 @@ class MealRecordViewModelTest {
     }
 
     @Test
-    fun `서버가 컷신을 주지 않으면 앱이 고른다`() = runTest(testDispatcher) {
+    fun `서버가 컷신을 주지 않으면 앱이 고르지 않고 리액션을 건너뛴다`() = runTest(testDispatcher) {
         foodRepository.submitCutscene = null
         val viewModel = createViewModel()
         submitPhoto(viewModel)
@@ -279,8 +279,8 @@ class MealRecordViewModelTest {
         viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
         advanceUntilIdle()
 
-        assertTrue(viewModel.ceremony().cutscene != null)
-        assertEquals(MealCeremonyStage.Reaction, viewModel.ceremony().stage)
+        assertEquals(null, viewModel.ceremony().cutscene)
+        assertEquals(MealCeremonyStage.Ate, viewModel.ceremony().stage)
     }
 
     @Test
