@@ -584,6 +584,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, mealRepository.tutorialMealCount)
+        assertEquals(listOf(1), acquiredCutscenes.ids)
         assertNull(state.tutorial)
         assertNull(state.tutorialSkipConfirm)
         assertEquals(0, state.healthStory?.page)
@@ -600,6 +601,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(0, mealRepository.tutorialMealCount)
+        assertEquals(emptyList<Int>(), acquiredCutscenes.ids)
         assertEquals(setOf(TutorialStep.HEALTH_STORY), tutorialHelper.pending)
     }
 
@@ -613,6 +615,7 @@ class HomeViewModelTest {
 
         resumeWith(beforeTutorialMeal)
 
+        assertEquals(emptyList<Int>(), acquiredCutscenes.ids)
         assertNull(state.tutorial)
         assertEquals(0, state.healthStory?.page)
     }

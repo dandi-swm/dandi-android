@@ -1,5 +1,7 @@
 package com.dandi.nyummy.meal.presentation
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
+import com.dandi.nyummy.collection.domain.CollectionAcquiredPage
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -240,6 +242,40 @@ class MealRecordViewModelTest {
         assertEquals(MealSubmitStatus.Accepted(RewardBoxGrade.GOLD), ceremony.submit)
         assertTrue(viewModel.uiState.value.isSubmitSucceeded)
         assertTrue(navigationHelper.calls.isEmpty())
+    }
+
+    @Test
+    fun `처음 얻은 컷신이면 연출을 마친 뒤 홈 대신 새 컷신 획득 화면으로 간다`() = runTest(testDispatcher) {
+        mealRepository.created = foundMeal(RewardBoxGrade.NONE)
+        foodRepository.submitCutscene = MealCutsceneResultVO(
+            cutsceneId = 45,
+            bundleId = "LATE_NIGHT",
+            isFirst = true,
+            bundleCollectedCount = 2,
+            bundleTotalCount = 10,
+        )
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickDone)
+
+        assertEquals(listOf("back", "to:${CollectionAcquiredPage.PATH}"), navigationHelper.calls)
+    }
+
+    @Test
+    fun `이미 얻은 컷신이면 연출을 마친 뒤 홈으로 간다`() = runTest(testDispatcher) {
+        mealRepository.created = foundMeal(RewardBoxGrade.NONE)
+        foodRepository.submitCutscene = MealCutsceneResultVO(cutsceneId = 45, bundleId = "LATE_NIGHT", isFirst = false)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickDone)
+
+        assertEquals(BACK_TO_HOME, navigationHelper.calls)
     }
 
     @Test

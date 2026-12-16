@@ -12,6 +12,7 @@ import com.dandi.nyummy.meal.domain.GetFoundFoodsUseCase
 import com.dandi.nyummy.meal.domain.MealErrorType
 import com.dandi.nyummy.meal.domain.SubmitMealFoodsUseCase
 import com.dandi.nyummy.meal.entity.FoundFoodVO
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.meal.entity.MealFoodConfirmVO
 import com.dandi.nyummy.meal.presentation.FakeMealFoodRepository
 import com.dandi.nyummy.meal.presentation.FakeResourceHelper
@@ -135,6 +136,30 @@ class MealFoodPickViewModelTest {
 
         assertEquals(listOf(MEAL_ID to foods.take(2)), repository.submitted)
         assertEquals(BACK_TO_HISTORY, navigationHelper.calls)
+    }
+
+    @Test
+    fun `가져가며 서버가 처음 얻은 컷신을 주면 하단 탭 빨간 점을 켠다`() = runTest(testDispatcher) {
+        repository.submitCutscene = MealCutsceneResultVO(cutsceneId = 19, isFirst = true)
+        val viewModel = enter()
+
+        viewModel.onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(19), acquiredCutscenes.ids)
+        assertEquals(BACK_TO_HISTORY, navigationHelper.calls)
+    }
+
+    @Test
+    fun `이미 얻은 컷신이거나 컷신이 없으면 빨간 점을 켜지 않는다`() = runTest(testDispatcher) {
+        repository.submitCutscene = MealCutsceneResultVO(cutsceneId = 19, isFirst = false)
+        enter().onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+        repository.submitCutscene = null
+        enter().onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertTrue(acquiredCutscenes.ids.isEmpty())
     }
 
     @Test
