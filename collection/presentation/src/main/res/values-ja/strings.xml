@@ -43,6 +43,9 @@
     <string name="collection_locked_hint_rare">ごはんを記録していると、ごくたまに会えます。</string>
     <string name="collection_locked_hint_weekday">決まった曜日にごはんを記録すると会えます。</string>
     <string name="collection_confirm">OK</string>
+    <string name="collection_acquire_title">新しいおはなし！</string>
+    <string name="collection_acquire_progress">%1$s %2$d / %3$d</string>
+    <string name="collection_acquire_reward">コンプリートのごほうびを見る</string>
     <string name="collection_close">閉じる</string>
     <string name="collection_rare_description">レア</string>
     <string name="cutscene_title_tiyot">いつものティヨッ</string>
