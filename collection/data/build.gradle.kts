@@ -1,4 +1,11 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// debug 빌드에서 서버 없이 도감 화면을 확인하려면 local.properties에 COLLECTION_FAKE_DATA=true를 둔다.
+val collectionFakeData = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use(::load)
+}.getProperty("COLLECTION_FAKE_DATA") == "true"
 
 plugins {
     alias(libs.plugins.android.library)
@@ -15,8 +22,16 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
+        debug {
+            buildConfigField("boolean", "COLLECTION_FAKE_DATA", collectionFakeData.toString())
+        }
         release {
+            buildConfigField("boolean", "COLLECTION_FAKE_DATA", "false")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
