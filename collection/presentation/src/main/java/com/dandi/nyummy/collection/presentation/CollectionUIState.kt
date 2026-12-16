@@ -3,6 +3,7 @@ package com.dandi.nyummy.collection.presentation
 import com.dandi.nyummy.collection.entity.CutsceneVO
 import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.collection.entity.CutsceneBundleProgressVO
+import com.dandi.nyummy.collection.entity.CutsceneBundleRewardVO
 import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
 import com.dandi.nyummy.common.presentation.mvi.UiState
 
@@ -25,6 +26,7 @@ sealed interface CollectionSheet {
  * @property isLoaded 첫 조회가 끝났는지. 끝나기 전에도 빈 도감 모양으로 그린다
  * @property selectedBundle 고른 묶음 칩
  * @property claimingBundle 보상을 받는 중인 묶음. 그동안 그 받기 버튼을 다시 누를 수 없다
+ * @property claimedReward 방금 받은 보상. 있으면 보상 받는 순간 화면이 뜬다
  */
 data class CollectionUIState(
     val collection: CutsceneCollectionVO = CutsceneCollectionVO.empty,
@@ -32,6 +34,7 @@ data class CollectionUIState(
     val selectedBundle: CutsceneBundle = CutsceneBundle.EVERYDAY,
     val sheet: CollectionSheet? = null,
     val claimingBundle: CutsceneBundle? = null,
+    val claimedReward: CutsceneBundleRewardVO? = null,
 ) : UiState {
 
     fun progressOf(bundle: CutsceneBundle): CutsceneBundleProgressVO =

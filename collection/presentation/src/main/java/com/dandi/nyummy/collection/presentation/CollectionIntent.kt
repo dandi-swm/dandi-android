@@ -22,4 +22,7 @@ sealed interface CollectionIntent : MviIntent {
     data class ClickClaim(val bundle: CutsceneBundle) : CollectionIntent
 
     data object DismissSheet : CollectionIntent
+
+    /** 보상 받는 순간 화면의 계속하기. */
+    data object DismissClaimed : CollectionIntent
 }
