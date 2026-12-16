@@ -32,6 +32,9 @@
     <string name="collection_locked_late_night">夜食のときに会えます</string>
     <string name="collection_locked_rare">ごくたまに会えます</string>
     <string name="collection_locked_weekday">決まった曜日に会えます</string>
+    <string name="collection_detail_first_met">はじめて会った日</string>
+    <string name="collection_detail_replay">もう一度見る</string>
+    <string name="collection_locked_title">まだ会っていません</string>
     <string name="collection_locked_hint_everyday">ごはんを記録すると会えます。</string>
     <string name="collection_locked_hint_morning">朝ごはんを記録すると会えます。</string>
     <string name="collection_locked_hint_lunch">お昼ごはんを記録すると会えます。</string>
@@ -39,6 +42,8 @@
     <string name="collection_locked_hint_late_night">夜おそくにごはんを記録すると会えます。</string>
     <string name="collection_locked_hint_rare">ごはんを記録していると、ごくたまに会えます。</string>
     <string name="collection_locked_hint_weekday">決まった曜日にごはんを記録すると会えます。</string>
+    <string name="collection_confirm">OK</string>
+    <string name="collection_close">閉じる</string>
     <string name="collection_rare_description">レア</string>
     <string name="cutscene_title_tiyot">いつものティヨッ</string>
     <string name="cutscene_title_hot_fuu_fuu">あちちっ</string>

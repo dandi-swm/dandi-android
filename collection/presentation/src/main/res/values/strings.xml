@@ -32,6 +32,9 @@
     <string name="collection_locked_late_night">Meet late at night</string>
     <string name="collection_locked_rare">Meet once in a while</string>
     <string name="collection_locked_weekday">Meet on certain days</string>
+    <string name="collection_detail_first_met">First met</string>
+    <string name="collection_detail_replay">Watch again</string>
+    <string name="collection_locked_title">Not met yet</string>
     <string name="collection_locked_hint_everyday">Log a meal to meet this one.</string>
     <string name="collection_locked_hint_morning">Log a morning meal to meet this one.</string>
     <string name="collection_locked_hint_lunch">Log a lunch to meet this one.</string>
@@ -39,6 +42,8 @@
     <string name="collection_locked_hint_late_night">Log a late-night meal to meet this one.</string>
     <string name="collection_locked_hint_rare">Keep logging meals. This one shows up once in a while.</string>
     <string name="collection_locked_hint_weekday">Log a meal on certain days to meet this one.</string>
+    <string name="collection_confirm">OK</string>
+    <string name="collection_close">Close</string>
     <string name="collection_rare_description">Rare</string>
     <string name="cutscene_title_tiyot">Classic Tiyot</string>
     <string name="cutscene_title_hot_fuu_fuu">Too Hot!</string>

@@ -21,7 +21,7 @@ sealed interface CollectionSheet {
 /**
  * 냐미 이야기 도감 화면 상태.
  *
- * @property collection 서버가 준 도감
+ * @property collection 서버가 준 도감. 상세를 열면 응답을 기다리지 않고 그 컷신의 NEW를 먼저 끈다
  * @property isLoaded 첫 조회가 끝났는지. 끝나기 전에도 빈 도감 모양으로 그린다
  * @property selectedBundle 고른 묶음 칩
  * @property claimingBundle 보상을 받는 중인 묶음. 그동안 그 받기 버튼을 다시 누를 수 없다
@@ -50,3 +50,12 @@ data class CollectionUIState(
     }
 }
 
+/** [cutsceneId]의 NEW를 끄고, 묶음과 전체의 새 컷신 여부를 다시 계산한다. */
+internal fun CutsceneCollectionVO.viewed(cutsceneId: Int): CutsceneCollectionVO {
+    val cutscenes = cutscenes.map { if (it.cutsceneId == cutsceneId) it.copy(isNew = false) else it }
+    return copy(
+        cutscenes = cutscenes,
+        hasNew = cutscenes.any { it.isNew },
+        bundles = bundles.map { progress -> progress.copy(hasNew = cutscenes.any { it.bundle == progress.bundle && it.isNew }) },
+    )
+}
