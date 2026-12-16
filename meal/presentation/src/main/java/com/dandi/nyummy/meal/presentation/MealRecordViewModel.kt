@@ -8,10 +8,10 @@ import com.dandi.nyummy.common.domain.helper.MessageHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
 import com.dandi.nyummy.common.domain.helper.TutorialHelper
 import com.dandi.nyummy.common.domain.message.IconType
-import com.dandi.nyummy.common.entity.time.DeviceTime
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyTutorialLesson
 import com.dandi.nyummy.common.presentation.mvi.MviViewModel
 import com.dandi.nyummy.home.domain.HomePage
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.meal.domain.CancelMealUseCase
 import com.dandi.nyummy.meal.domain.ImportGalleryMealPhotoUseCase
 import com.dandi.nyummy.meal.domain.SubmitMealFoodsResult
@@ -269,7 +269,7 @@ class MealRecordViewModel @Inject constructor(
                         photoPath = pick.photoPath,
                         source = pick.source,
                         submit = MealSubmitStatus.Accepted(pick.rewardBoxGrade),
-                        stage = MealCeremonyStage.Reaction,
+                        stage = if (event.cutscene == null) MealCeremonyStage.Ate else MealCeremonyStage.Reaction,
                         cutscene = event.cutscene,
                     ),
                 )
@@ -392,13 +392,9 @@ class MealRecordViewModel @Inject constructor(
             submitMealFoods(pick.mealId, pick.draft.toFoods())
                 .onSuccess { result ->
                     when (result) {
-                        SubmitMealFoodsResult.ACCEPTED ->
-                            dispatch(
-                                MealRecordReducerEvent.FoodsTaken(
-                                    DeviceTime.now().let { now -> pickMealCutscene(now.hour, now.dayOfWeek) },
-                                ),
-                            )
-                        SubmitMealFoodsResult.CLOSED -> finishRecord()
+                        is SubmitMealFoodsResult.Accepted ->
+                            dispatch(MealRecordReducerEvent.FoodsTaken(cutsceneOf(result.cutscene)))
+                        SubmitMealFoodsResult.Closed -> finishRecord()
                     }
                 }
                 .onFailure { dispatch(MealRecordReducerEvent.FoodsSubmitFailed) }
@@ -455,7 +451,7 @@ class MealRecordViewModel @Inject constructor(
                     when (result) {
                         is TutorialMealResult.Accepted -> {
                             waitMinimum(startedAt)
-                            dispatch(submitSucceeded(result.meal.rewardBoxGrade))
+                            dispatch(MealRecordReducerEvent.SubmitSucceeded(result.meal.rewardBoxGrade, TutorialCutscene))
                         }
                         TutorialMealResult.AlreadyCompleted -> finishRecord()
                     }
@@ -472,9 +468,12 @@ class MealRecordViewModel @Inject constructor(
         delay((MIN_WAIT_MILLIS - startedAt.elapsedNow().inWholeMilliseconds).coerceAtLeast(0L))
     }
 
-    /** 접수되면 이번에 틀 컷신을 함께 정한다. 시간대는 기기 타임존 기준이다. */
-    private fun submitSucceeded(rewardBoxGrade: RewardBoxGrade) =
-        MealRecordReducerEvent.SubmitSucceeded(rewardBoxGrade, DeviceTime.now().let { now -> pickMealCutscene(now.hour, now.dayOfWeek) })
+    /**
+     * 틀 컷신. 서버가 고른 숫자 id의 컷신이다. 서버가 컷신을 주지 않았으면(null) 컷신이 없는 것이라 앱이 대신 고르지 않는다.
+     * 서버가 이 앱이 모르는 id(앱보다 나중에 추가된 컷신)를 골랐을 때도 null이다. 둘 다 리액션을 건너뛴다.
+     */
+    private fun cutsceneOf(server: MealCutsceneResultVO?): MealCutscene? =
+        server?.let { MealCutscene.fromId(it.cutsceneId) }
 
     /**
      * 연출 장면 [finished] 의 움직임이 끝나면 다음 장면으로 넘긴다. 다음 장면이 없으면 연출을 마치고 홈으로 간다.
@@ -604,3 +603,9 @@ private val MealRecordUIState.analyticsStage: String
  * 냐미가 숟가락을 들고 두근두근 기다리는 장면을 2초쯤 보여 준다.
  */
 private const val MIN_WAIT_MILLIS = 3_000L
+
+/**
+ * 튜토리얼 식사 뒤에 트는 컷신. 서버는 튜토리얼에서 컷신을 고르지 않고(204) 도감에도 넣지 않으므로,
+ * 무작위로 고르지 않고 늘 기본 편(id 1, 기본 띠욧)을 튼다.
+ */
+private val TutorialCutscene = MealCutscene.Tiyot

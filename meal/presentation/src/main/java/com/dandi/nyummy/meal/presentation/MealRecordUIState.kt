@@ -31,8 +31,11 @@ sealed interface MealCameraPhase {
         val source: MealPhotoSource,
         val submit: MealSubmitStatus = MealSubmitStatus.Uploading,
         val stage: MealCeremonyStage = MealCeremonyStage.Serving,
-        /** 접수되면 틀 맛보기 컷신. 접수될 때 정해 두어, 화면이 다시 만들어져도 같은 컷신을 이어 튼다. */
-        val cutscene: MealCutscene = MealCutscene.Tiyot,
+        /**
+         * 접수되면 틀 맛보기 컷신. 접수될 때 정해 두어, 화면이 다시 만들어져도 같은 컷신을 이어 튼다.
+         * 서버가 이 앱이 모르는 컷신을 골랐으면 null이고, 맛 리액션을 건너뛰고 먹었어요로 간다.
+         */
+        val cutscene: MealCutscene? = MealCutscene.Tiyot,
     ) : MealCameraPhase
 
     /**
@@ -135,12 +138,15 @@ val MealCameraPhase.Ceremony.sendsRewardBox: Boolean
 /** 접수 결과를 싣습니다. 응답을 기다리던 중이면 곧장 맛 리액션으로, 사진 카드가 올라오는 중이면 그 장면이 끝난 뒤 넘어갑니다. */
 fun MealCameraPhase.Ceremony.accepted(
     rewardBoxGrade: RewardBoxGrade,
-    cutscene: MealCutscene = MealCutscene.Tiyot,
+    cutscene: MealCutscene? = MealCutscene.Tiyot,
 ): MealCameraPhase.Ceremony = copy(
     submit = MealSubmitStatus.Accepted(rewardBoxGrade),
     cutscene = cutscene,
-    stage = if (stage == MealCeremonyStage.Waiting) MealCeremonyStage.Reaction else stage,
-)
+).let { if (it.stage == MealCeremonyStage.Waiting) it.copy(stage = it.stageAfterAccepted) else it }
+
+/** 접수된 뒤 이어질 첫 장면. 틀 컷신이 없으면(앱이 모르는 컷신) 맛 리액션을 건너뛴다. */
+private val MealCameraPhase.Ceremony.stageAfterAccepted: MealCeremonyStage
+    get() = if (cutscene == null) MealCeremonyStage.Ate else MealCeremonyStage.Reaction
 
 /**
  * 지금 장면이 끝났을 때 이어질 장면. null 이면 연출을 마치고 홈으로 갑니다.
@@ -150,7 +156,7 @@ fun MealCameraPhase.Ceremony.accepted(
  */
 fun MealCameraPhase.Ceremony.nextStage(): MealCeremonyStage? = when (stage) {
     MealCeremonyStage.Serving, MealCeremonyStage.Waiting ->
-        if (isAccepted) MealCeremonyStage.Reaction else MealCeremonyStage.Waiting
+        if (isAccepted) stageAfterAccepted else MealCeremonyStage.Waiting
     MealCeremonyStage.Reaction -> MealCeremonyStage.Ate
     MealCeremonyStage.Ate ->
         if (sendsRewardBox) MealCeremonyStage.BoxReveal else MealCeremonyStage.Finished

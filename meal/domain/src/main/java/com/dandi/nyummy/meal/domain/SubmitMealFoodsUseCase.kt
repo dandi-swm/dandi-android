@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.domain
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.domain.base.BaseUseCase
 import com.dandi.nyummy.common.domain.helper.MessageHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
@@ -12,12 +13,12 @@ import com.dandi.nyummy.tti.TTIHelper
 import javax.inject.Inject
 
 /** 고른 음식 목록을 보낸 결과. */
-enum class SubmitMealFoodsResult {
-    /** 서버가 받았다. 받은 목록으로 영양 계산을 시작한다. */
-    ACCEPTED,
+sealed interface SubmitMealFoodsResult {
+    /** 서버가 받았다. 받은 목록으로 영양 계산을 시작한다. [cutscene]은 서버가 고른 컷신이다(없으면 null, 이때는 컷신을 틀지 않는다). */
+    data class Accepted(val cutscene: MealCutsceneResultVO? = null) : SubmitMealFoodsResult
 
     /** 더는 고를 수 없는 식사다(이미 영양 계산을 시작했거나 지워졌다). 안내는 이미 했고, 고르기 화면을 닫으면 된다. */
-    CLOSED,
+    data object Closed : SubmitMealFoodsResult
 }
 
 /**
@@ -41,7 +42,7 @@ class SubmitMealFoodsUseCase @Inject constructor(
             when (type) {
                 MealErrorType.MEAL_FOODS_NOT_UPDATABLE, MealErrorType.MEAL_NOT_FOUND -> {
                     showNotice(IconType.WARNING, type.errorMsg)
-                    Result.success(SubmitMealFoodsResult.CLOSED)
+                    Result.success(SubmitMealFoodsResult.Closed)
                 }
                 else -> {
                     showNotice(IconType.ERROR, type.errorMsg)
@@ -51,8 +52,7 @@ class SubmitMealFoodsUseCase @Inject constructor(
         },
         onUnknownError = { showNotice(IconType.ERROR, StringResource.MEAL_FOODS_SUBMIT_FAILED) },
     ) {
-        repository.submitFoods(mealId, foods)
-        SubmitMealFoodsResult.ACCEPTED
+        SubmitMealFoodsResult.Accepted(repository.submitFoods(mealId, foods))
     }
 
     private fun showNotice(iconType: IconType, message: StringResource) {

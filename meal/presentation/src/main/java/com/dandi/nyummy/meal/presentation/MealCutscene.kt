@@ -3,184 +3,198 @@ package com.dandi.nyummy.meal.presentation
 import java.time.DayOfWeek
 import kotlin.random.Random
 
-/** 기록이 접수된 뒤 재생하는 맛보기 컷신. 무엇을 틀지는 [pickMealCutscene] 이 정한다. */
-enum class MealCutscene {
+/**
+ * 기록이 접수된 뒤 재생하는 맛보기 컷신. 무엇을 틀지는 서버가 고른다([pickMealCutscene]은 디버그 화면용).
+ *
+ * [id]는 서버 컷신 테이블의 숫자 id다. 음식 아이콘(`NyummyFoodIcons`)처럼 서버는 id만 주고, 앱은 그 id로 그림과
+ * 재생 정의를 찾는다. id는 묶음 순서로 매겼고(평소 1-12, 아침 13-24, 점심 25-32, 저녁 33-40, 야식 41-50,
+ * 희귀 51-56, 요일 57-59) 선언 순서와 다르다. 한 번 정한 id는 바꾸지 않고, 새 컷신은 60부터 붙인다.
+ */
+enum class MealCutscene(val id: Int) {
     /** 뜨기 → 꼴깍 → 반짝눈 → 앙! → 띠욧!! */
-    Tiyot,
+    Tiyot(1),
 
     /** 모락모락 → 앗뜨!! → 후- 후- → 다시 앙! → 띠욧!! */
-    HotFuuFuu,
+    HotFuuFuu(2),
 
     /** 앙~ → 응? → 빤히… → 우르르! 같이 먹자… → 다같이 띠욧!! */
-    StrayParty,
+    StrayParty(3),
 
     /** 흠… → 킁킁 → 오물… → 이, 이 맛은…! → 평론가 흉내를 집어던지고 띠욧!! */
-    FoodCritic,
+    FoodCritic(4),
 
     /** 산더미… → 아~앙 → 빵빵! → 우물우물… → 꿀꺽… 띠욧!! */
-    HamsterCheeks,
+    HamsterCheeks(5),
 
     /** 잘 먹겠습니다~ (집사 숟가락) → 슬금… → 어? → 시치미 뚝 → 헤헤… 띠욧!! */
-    SneakyBite,
+    SneakyBite(6),
 
     /** 앙~ → 앗! → 안 돼애… → 슈퍼 세이브! → 띠욧!! */
-    DivingCatch,
+    DivingCatch(7),
 
     /** 도전자 등장! → 냐미 VS 비둘기 → 와구와구! → K.O.! 띠욧!! */
-    FoodFighter,
+    FoodFighter(8),
 
     /** 잠깐! → 각도가… → 찰칵찰칵 → 음, 좋아 → 띠욧!! */
-    Foodstagram,
+    Foodstagram(9),
 
     /** 오늘은 젓가락으로… → 어라? → 휙! → 덥석! → 띠욧!! */
-    ChopstickChallenge,
+    ChopstickChallenge(10),
 
     /** 꾸벅… → 쏙 → 번쩍! → 개운해!! */
-    MorningWakeUp,
+    MorningWakeUp(13),
 
     /** 앙! → 멈칫! → 둥실~ → 우주의 맛!! */
-    CosmicTaste,
+    CosmicTaste(51),
 
     /** 따르릉!! → 5분만… → 스윽 → 오물오물 → 이불 박차고 띠욧!! */
-    BlanketBurrito,
+    BlanketBurrito(14),
 
     /** 헉!! → 앙! → 다다다다 → 쾅! → 토스트 문 비둘기와 두근!? */
-    LateToast,
+    LateToast(15),
 
     /** 꿀꺽꿀꺽 → 푸하~ → 킥킥 → 오호…? → 에헴, 좋은 아침! */
-    MilkMustache,
+    MilkMustache(16),
 
     /** 촤르르 → 콸콸콸 → 어? → 둥둥 → 숟가락 서핑 띠욧!! */
-    CerealFlood,
+    CerealFlood(17),
 
     /** 따스~ → 꾹꾹 → 팅! → 갸웃? → 진짜 식빵 물고 띠욧!! */
-    LoafMorning,
+    LoafMorning(18),
 
     /** 살금살금 → 끼익… → 헉! → 쉿! → 집사와 공범 띠욧!! */
-    MidnightAccomplice,
+    MidnightAccomplice(41),
 
     /** 보글보글 → 째깍… → 째깍째깍 → 덥석! → 냄비 뚜껑 후루룩 띠욧!! */
-    RamenCountdown,
+    RamenCountdown(42),
 
     /** 주문 완료! → 부릉? → 아니네… → 띵동!! → 상자 끌어안고 띠욧!! */
-    DeliveryEars,
+    DeliveryEars(43),
 
     /** 톡톡 → (소곤) 먹어볼게요… → 와사삭!!! → 딸깍, 딸깍 → (소곤) 띠욧… */
-    MidnightAsmr,
+    MidnightAsmr(44),
 
     /** 딩동~ → 1, 2, 3! → 찌익… → 멍… → 그래도 띠욧!! */
-    ConvenienceStore,
+    ConvenienceStore(45),
 
     /** 앙! → 어라? → 쿵! → 냐미다!! → 빌딩 사이에서 띠욧!!! */
-    GiantNyummy,
+    GiantNyummy(52),
 
     /** 앙! → 까딱? → 까딱까딱 → 짤랑짤랑 → 복 들어왔다냥!! */
-    LuckyNyummy,
+    LuckyNyummy(53),
 
     /** 앙~ → 띵동!! → 나도 나도! → 하나, 둘… → 단체 사진 다같이 띠욧!! */
-    AllStars,
+    AllStars(54),
 
     /** 뭐 먹지… → 돌려돌려 → 덜컹! → 또 이거?! → 그래도 띠욧!! */
-    MenuRoulette,
+    MenuRoulette(25),
 
     /** 줄이 길다… → 꼬르륵 → 흥! → 다음 손님~! → 입장 띠욧!! */
-    LunchLine,
+    LunchLine(26),
 
     /** 두근… → 딸깍 → 빼꼼 → 와아! → 띠욧!! */
-    LunchboxReveal,
+    LunchboxReveal(27),
 
     /** 냠냠 → 배불러~ → 꾸벅… → 쿨… → 꿈에서도 띠욧… */
-    FoodComa,
+    FoodComa(28),
 
     /** 후루룩 → 톡! → 헉! → 슥슥슥 → 안심하고 띠욧!! */
-    SoupSplash,
+    SoupSplash(29),
 
     /** 하나 → 또 하나 → 어? 꽁다리 → 이게 진짜지! → 꽁다리 띠욧!! */
-    GimbapEnd,
+    GimbapEnd(30),
 
     /** 풀… → 풀이네… → 어? 뭐가 있다 → 닭가슴살이다! → 맛있잖아 띠욧!! */
-    SaladTwist,
+    SaladTwist(31),
 
     /** 빙글빙글 → 저거다! → 앗, 놓쳤다 → 한 바퀴만 더… → 잡았다 띠욧!! */
-    SushiBelt,
+    SushiBelt(32),
 
     /** 째깍… → 쫑긋! → 다다다다 → 왔다!! → 같이 띠욧!! */
-    WelcomeHome,
+    WelcomeHome(33),
 
     /** 치이익 → 아직… → 아직…! → 지금이야! → 쌈 띠욧!! */
-    GrillDay,
+    GrillDay(34),
 
     /** 쭈욱 → 쭈우욱 → 쭈우우욱 → 어디까지…? → 띠욧!! */
-    CheesePull,
+    CheesePull(35),
 
     /** 뭐 보지? → 딸깍 딸깍 → 흐음… → 앗, 식는다! → 그냥 띠욧!! */
-    MealShow,
+    MealShow(36),
 
     /** 하나 남았다… → 눈치… → 동시에! → 반띵…? → 사이좋게 띠욧!! */
-    LastPiece,
+    LastPiece(37),
 
     /** 보글보글 → 간만 볼게 → 한 입만 더 → …어라? → 그래도 띠욧!! */
-    TasteTest,
+    TasteTest(38),
 
     /** 이 냄새는… → 킁킁킁 → 쏙! → 안 보여~ → 봉지 쓰고 띠욧!! */
-    TakeoutBag,
+    TakeoutBag(39),
 
     /** 주룩주룩 → 지글지글? → 휙! → 착! → 바삭 띠욧!! */
-    RainyPajeon,
+    RainyPajeon(40),
 
     /** 조심조심 → 톡! → 어? → 두 개!! → 운수 좋은 띠욧!! */
-    DoubleYolk,
+    DoubleYolk(19),
 
     /** 쭈우욱~ → 쭈우우욱~ → 미끄덩! → 퐁당 → 헤헤 띠욧!! */
-    MorningStretch,
+    MorningStretch(20),
 
     /** 꾹꾹 → 톡톡 → 냐아아!! → 쓰담쓰담 → 아침 띠욧!! */
-    WakeOwner,
+    WakeOwner(21),
 
     /** 짹? → 빤히… → 으음… → 자, 한 입 → 나란히 띠욧!! */
-    SparrowGuest,
+    SparrowGuest(22),
 
     /** 꾹 → 위이잉!! → … → 킁킁 → 띠욧!! */
-    BlenderScare,
+    BlenderScare(23),
 
     /** 어디 가?! → 꼬옥 → 밥 먹고 가! → 헤헤 → 든든하게 띠욧!! */
-    EatBeforeYouGo,
+    EatBeforeYouGo(24),
 
     /** 꼬르륵… → 먹자 먹자 → 안 돼 안 돼 → …먹자! → 다같이 띠욧!! */
-    AngelDevil,
+    AngelDevil(46),
 
     /** 다리는 두 개 → 하나는 집사 → 하나는 내 거 → 날개는…? → 띠욧!! */
-    DrumstickShare,
+    DrumstickShare(47),
 
     /** 모락모락 → 호호 → 후루룩 → 하아~ → 뜨끈하게 띠욧!! */
-    FishCakeCart,
+    FishCakeCart(48),
 
     /** 달이 밝다… → 꼬르륵 → 어? 호떡…? → 잡았다! → 달콤하게 띠욧!! */
-    HotteokMoon,
+    HotteokMoon(49),
 
     /** 타닥타닥 → 꾸벅… → 톡 → 토끼다! → 같이 띠욧!! */
-    OvertimeMate,
+    OvertimeMate(50),
 
     /** 앙! → …? → 스읍— → 화르르!! → 그래도 띠욧!! */
-    SpicyFire,
+    SpicyFire(11),
 
     /** 후루룩 → 후루루룩 → 아직도? → 너였어?! → 팽팽하게 띠욧!! */
-    EndlessNoodle,
+    EndlessNoodle(12),
 
     /** 월요일… → 축… → 오물 → 번쩍! → 월요일도 띠욧!! */
-    MondayBlues,
+    MondayBlues(57),
 
     /** 금요일이다! → 얼쑤! → 짠! → 우와아 → 불금 띠욧!! */
-    FridayParty,
+    FridayParty(58),
 
     /** 하암~ → 아침? 점심? → 몰라~ → 둘 다! → 느긋하게 띠욧!! */
-    WeekendBrunch,
+    WeekendBrunch(59),
 
     /** 전하~ → 12첩! → 기미 중… → 통과! → 어명이오 띠욧!! */
-    RoyalFeast,
+    RoyalFeast(55),
 
     /** 사라졌다! → 단서 발견 → 추리 중… → 범인은… 나?! → 자수하고 띠욧!! */
-    PuddingDetective,
+    PuddingDetective(56),
+    ;
+
+    companion object {
+        private val byId: Map<Int, MealCutscene> = entries.associateBy { it.id }
+
+        /** 서버 컷신 id로 찾는다. 앱이 모르는 id(이 앱보다 나중에 추가된 컷신)면 null이다. */
+        fun fromId(id: Int): MealCutscene? = byId[id]
+    }
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.presentation
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.domain.helper.MessageHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
 import com.dandi.nyummy.common.domain.helper.ResourceHelper
@@ -114,10 +115,14 @@ internal class FakeMealFoodRepository : MealFoodRepository {
         return confirm
     }
 
-    override suspend fun submitFoods(mealId: Long, foods: List<FoundFoodVO>) {
+    /** 서버가 고른 컷신. 기본은 첫 접수처럼 1번이고, null이면 컷신이 없다. */
+    var submitCutscene: MealCutsceneResultVO? = MealCutsceneResultVO(cutsceneId = 1)
+
+    override suspend fun submitFoods(mealId: Long, foods: List<FoundFoodVO>): MealCutsceneResultVO? {
         submitGate?.await()
         submitError?.let { throw it }
         submitted += mealId to foods
+        return submitCutscene
     }
 
     override suspend fun cancelMeal(mealId: Long) {
