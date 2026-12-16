@@ -89,4 +89,13 @@ class CutsceneCollectionDTOTest {
         assertEquals(100, vo.coinQuantity)
         assertEquals(1_340L, vo.balance)
     }
+
+    @Test
+    fun `못 모은 안내 글은 서버 값을 쓰고 없으면 빈 문자열이다`() {
+        val given = CutsceneBundleDTO(bundleId = "EVERYDAY", lockedDescription = "식사를 기록하면 만날 수 있어요.").toVO()
+        val missing = CutsceneBundleDTO(bundleId = "EVERYDAY", lockedDescription = null).toVO()
+
+        assertEquals("식사를 기록하면 만날 수 있어요.", given?.lockedDescription)
+        assertEquals("", missing?.lockedDescription)
+    }
 }
