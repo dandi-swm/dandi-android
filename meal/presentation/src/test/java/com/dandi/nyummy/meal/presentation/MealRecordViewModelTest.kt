@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.presentation
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -240,6 +241,46 @@ class MealRecordViewModelTest {
         assertEquals(MealSubmitStatus.Accepted(RewardBoxGrade.GOLD), ceremony.submit)
         assertTrue(viewModel.uiState.value.isSubmitSucceeded)
         assertTrue(navigationHelper.calls.isEmpty())
+    }
+
+    @Test
+    fun `서버가 고른 컷신 id면 그 컷신을 튼다`() = runTest(testDispatcher) {
+        foodRepository.submitCutscene = MealCutsceneResultVO(cutsceneId = 45)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(MealCutscene.ConvenienceStore, viewModel.ceremony().cutscene)
+        assertEquals(MealCeremonyStage.Reaction, viewModel.ceremony().stage)
+    }
+
+    @Test
+    fun `서버가 앱이 모르는 컷신 id를 고르면 다른 편을 틀지 않고 리액션을 건너뛴다`() = runTest(testDispatcher) {
+        foodRepository.submitCutscene = MealCutsceneResultVO(cutsceneId = 999)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.ceremony().cutscene)
+        assertEquals(MealCeremonyStage.Ate, viewModel.ceremony().stage)
+        assertTrue(viewModel.uiState.value.isSubmitSucceeded)
+    }
+
+    @Test
+    fun `서버가 컷신을 주지 않으면 앱이 고르지 않고 리액션을 건너뛴다`() = runTest(testDispatcher) {
+        foodRepository.submitCutscene = null
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.ceremony().cutscene)
+        assertEquals(MealCeremonyStage.Ate, viewModel.ceremony().stage)
     }
 
     @Test
@@ -760,6 +801,19 @@ class MealRecordViewModelTest {
         assertEquals(MealSubmitStatus.Accepted(RewardBoxGrade.GOLD), viewModel.ceremony().submit)
         assertFalse(tutorialHelper.mealRequired)
         assertTrue(tutorialHelper.started)
+    }
+
+    @Test
+    fun `튜토리얼 식사 뒤에는 무작위로 고르지 않고 늘 기본 띠욧을 튼다`() = runTest(testDispatcher) {
+        tutorialHelper.mealRequired = true
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertEquals(MealCutscene.Tiyot, viewModel.ceremony().cutscene)
+        assertEquals(1, viewModel.ceremony().cutscene?.id)
     }
 
     @Test
