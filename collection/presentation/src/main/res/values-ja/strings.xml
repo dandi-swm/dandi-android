@@ -1,6 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="collection_title">コレクション</string>
-    <string name="collection_coming_title">コレクションを準備しています</string>
+    <string name="collection_title">ニャミのものがたり図鑑</string>
+    <string name="collection_count">%1$d / %2$d</string>
+    <string name="collection_count_description">集めたおはなし %1$d / %2$d、集めた状況を見る</string>
+    <string name="collection_chip_everyday">ふだん</string>
+    <string name="collection_chip_morning">朝</string>
+    <string name="collection_chip_lunch">昼</string>
+    <string name="collection_chip_dinner">夜</string>
+    <string name="collection_chip_late_night">夜食</string>
+    <string name="collection_chip_rare">レア</string>
+    <string name="collection_chip_weekday">曜日</string>
+    <string name="collection_bundle_everyday">ふだんのひととき</string>
+    <string name="collection_bundle_morning">朝のひととき</string>
+    <string name="collection_bundle_lunch">昼のひととき</string>
+    <string name="collection_bundle_dinner">夜のひととき</string>
+    <string name="collection_bundle_late_night">夜食のひととき</string>
+    <string name="collection_bundle_rare">レアなひととき</string>
+    <string name="collection_bundle_weekday">曜日のひととき</string>
+    <string name="collection_reward_goal">ぜんぶ集めるとコイン%d枚</string>
+    <string name="collection_reward_ready">ぜんぶ集めました！コイン%d枚</string>
+    <string name="collection_reward_done">コイン%d枚</string>
+    <string name="collection_reward_claim">受け取る</string>
+    <string name="collection_reward_claimed">受け取り済み</string>
     <string name="cutscene_title_tiyot">いつものティヨッ</string>
     <string name="cutscene_title_hot_fuu_fuu">あちちっ</string>
     <string name="cutscene_title_stray_party">のらねこ襲来</string>

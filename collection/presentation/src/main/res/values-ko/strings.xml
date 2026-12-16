@@ -1,6 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="collection_title">컬렉션</string>
-    <string name="collection_coming_title">컬렉션을 준비하고 있어요</string>
+    <string name="collection_title">냐미 이야기 도감</string>
+    <string name="collection_count">%1$d / %2$d</string>
+    <string name="collection_count_description">모은 이야기 %1$d / %2$d, 모은 현황 보기</string>
+    <string name="collection_chip_everyday">평소</string>
+    <string name="collection_chip_morning">아침</string>
+    <string name="collection_chip_lunch">점심</string>
+    <string name="collection_chip_dinner">저녁</string>
+    <string name="collection_chip_late_night">야식</string>
+    <string name="collection_chip_rare">희귀</string>
+    <string name="collection_chip_weekday">요일</string>
+    <string name="collection_bundle_everyday">평소의 순간</string>
+    <string name="collection_bundle_morning">아침의 순간</string>
+    <string name="collection_bundle_lunch">점심의 순간</string>
+    <string name="collection_bundle_dinner">저녁의 순간</string>
+    <string name="collection_bundle_late_night">야식의 순간</string>
+    <string name="collection_bundle_rare">희귀한 순간</string>
+    <string name="collection_bundle_weekday">요일의 순간</string>
+    <string name="collection_reward_goal">다 모으면 코인 %d개</string>
+    <string name="collection_reward_ready">다 모았어요! 코인 %d개</string>
+    <string name="collection_reward_done">코인 %d개</string>
+    <string name="collection_reward_claim">받기</string>
+    <string name="collection_reward_claimed">받았어요</string>
     <string name="cutscene_title_tiyot">기본 띠욧</string>
     <string name="cutscene_title_hot_fuu_fuu">앗뜨거</string>
     <string name="cutscene_title_stray_party">길냥이 습격</string>
