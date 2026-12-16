@@ -3,6 +3,8 @@ package com.dandi.nyummy.common.presentation.designsystem.component
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +51,8 @@ import com.dandi.nyummy.common.presentation.designsystem.foundation.rememberNyum
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
 import com.dandi.nyummy.common.presentation.designsystem.theme.nyummyShadow
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.persistentListOf
 
 /** 상단 바 제목 자리. */
@@ -172,6 +176,7 @@ data class NyummyBottomNavAction(
  * @param centerActionIndex 가운데 버튼 앞에 올 탭 수. 탭 번호([selectedIndex], [onSelect])는 가운데 버튼을 빼고 센다.
  * @param tabModifier 탭마다 덧붙일 Modifier(코치마크 대상 등록 등). 탭 번호를 받는다.
  * @param centerActionModifier 가운데 버튼에 덧붙일 Modifier(코치마크 대상 등록 등).
+ * @param dotIndices 아이콘 오른쪽 위에 빨간 점(우편함 버튼과 같은 9)을 달 탭 번호(컬렉션의 새 컷신 등).
  */
 @Composable
 fun NyummyBottomNav(
@@ -184,6 +189,7 @@ fun NyummyBottomNav(
     onCenterActionClick: () -> Unit = {},
     tabModifier: @Composable (Int) -> Modifier = { Modifier },
     centerActionModifier: Modifier = Modifier,
+    dotIndices: ImmutableSet<Int> = persistentSetOf(),
 ) {
     val shape = RoundedCornerShape(topStart = NyummyTheme.radius.ml, topEnd = NyummyTheme.radius.ml)
     Column(
@@ -213,6 +219,7 @@ fun NyummyBottomNav(
                 BottomNavTab(
                     item = item,
                     selected = index == selectedIndex,
+                    showsDot = index in dotIndices,
                     onClick = { onSelect(index) },
                     modifier = Modifier.weight(1f).then(tabModifier(index)),
                 )
@@ -273,6 +280,7 @@ private fun BottomNavTab(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showsDot: Boolean = false,
 ) {
     val color = if (selected) NyummyTheme.colors.nav.iconOn else NyummyTheme.colors.nav.iconOff
     Column(
@@ -288,12 +296,25 @@ private fun BottomNavTab(
         verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s4, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            painter = painterResource(item.icon),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(NyummyTheme.size.iconL),
-        )
+        Box {
+            Icon(
+                painter = painterResource(item.icon),
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(NyummyTheme.size.iconL),
+            )
+            if (showsDot) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = NyummyComponentDimens.UnreadDotSize / 3)
+                        .size(NyummyComponentDimens.UnreadDotSize)
+                        .background(NyummyTheme.colors.bg.surface, CircleShape)
+                        .padding(NyummyTheme.borderWidth.hairline)
+                        .background(NyummyTheme.colors.content.danger, CircleShape),
+                )
+            }
+        }
         NyummyText(text = stringResource(item.label), style = NyummyTheme.typography.labelS, color = color, maxLines = 1)
     }
 }
@@ -424,7 +445,7 @@ fun NyummyStepIndicator(
  */
 val NyummyMainTabs: ImmutableList<NyummyBottomNavItem> = persistentListOf(
     NyummyBottomNavItem(label = R.string.nyummy_nav_home, icon = R.drawable.nyummy_nav_home),
-    NyummyBottomNavItem(label = R.string.nyummy_nav_my_room, icon = R.drawable.nyummy_nav_my_room),
+    NyummyBottomNavItem(label = R.string.nyummy_nav_collection, icon = R.drawable.nyummy_nav_collection),
     NyummyBottomNavItem(label = R.string.nyummy_nav_record, icon = R.drawable.nyummy_nav_record),
     NyummyBottomNavItem(label = R.string.nyummy_nav_shop, icon = R.drawable.nyummy_nav_shop),
 )

@@ -36,6 +36,9 @@ import com.dandi.nyummy.common.presentation.helper.HideBottomBarEffect
 import com.dandi.nyummy.common.presentation.room.fitRoomCard
 import com.dandi.nyummy.home.entity.HomeSummaryVO
 import com.dandi.nyummy.home.presentation.component.HomeHud
+import com.dandi.nyummy.home.presentation.component.HomeMyRoomButton
+import com.dandi.nyummy.common.presentation.coachmark.MainCoachMarkKeys
+import androidx.compose.foundation.layout.offset
 import com.dandi.nyummy.home.presentation.component.HomeRoom
 import com.dandi.nyummy.home.presentation.component.HomeStreakBanner
 import com.dandi.nyummy.home.presentation.component.HudHeight
@@ -145,11 +148,30 @@ internal fun HomeScreen(
                 modifier = Modifier.align(Alignment.End),
                 singleClick = false,
             )
+            // 눈 버튼으로 냐미만 볼 때는 다른 홈 버튼처럼 숨긴다. 가운데를 눈 버튼과 맞춘다.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !uiState.isUiHidden,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .offset(x = MyRoomButtonOverhang),
+            ) {
+                HomeMyRoomButton(
+                    onClick = { onIntent(HomeIntent.ClickMyRoom) },
+                    modifier = Modifier
+                        .padding(top = NyummyTheme.spacing.s8)
+                        .coachMarkTarget(MainCoachMarkKeys.MyRoomTab) { onIntent(HomeIntent.ClickMyRoom) },
+                )
+            }
         }
     }
 }
 
 private val ContentMaxWidth = 480.dp
+
+/** 마이룸 버튼(56)이 눈 버튼(40)과 가운데를 맞추려고 오른쪽 여백 밖으로 나가는 폭. */
+private val MyRoomButtonOverhang = 8.dp
 
 private val PreviewSummary = HomeSummaryVO(
     coinBalance = 1240,

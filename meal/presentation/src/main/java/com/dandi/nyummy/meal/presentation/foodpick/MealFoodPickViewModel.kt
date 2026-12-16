@@ -1,10 +1,12 @@
 package com.dandi.nyummy.meal.presentation.foodpick
 
 import androidx.lifecycle.viewModelScope
+import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
 import com.dandi.nyummy.common.presentation.mvi.MviViewModel
 import com.dandi.nyummy.history.domain.HistoryPage
 import com.dandi.nyummy.meal.domain.GetFoundFoodsUseCase
+import com.dandi.nyummy.meal.domain.SubmitMealFoodsResult
 import com.dandi.nyummy.meal.domain.SubmitMealFoodsUseCase
 import com.dandi.nyummy.meal.presentation.model.FoodPickDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,12 +19,14 @@ import javax.inject.Inject
  * - 들어오면 그 식사에서 찾은 음식을 불러온다. 그 사이 서버가 영양 계산을 시작했거나 식사가 지워졌으면
  *   UseCase가 안내하고, 화면은 기록 탭으로 돌아간다.
  * - 가져가면 연출 없이 기록 탭으로 돌아간다. 기록 탭은 돌아올 때 목록을 다시 읽어 분석 중 카드로 바뀐다.
+ *   서버가 처음 얻은 컷신을 주면 획득 화면 없이 하단 탭 빨간 점만 켠다.
  * - 닫기와 뒤로 가기는 기록을 지우지 않는다(기록 직후의 고르기와 다르다). 들어오기 전 화면으로 돌아간다.
  */
 @HiltViewModel
 class MealFoodPickViewModel @Inject constructor(
     private val getFoundFoods: GetFoundFoodsUseCase,
     private val submitMealFoods: SubmitMealFoodsUseCase,
+    private val notifyCutsceneAcquired: NotifyCutsceneAcquiredUseCase,
     private val navigationHelper: NavigationHelper,
 ) : MviViewModel<MealFoodPickIntent, MealFoodPickUIState, MealFoodPickReducerEvent>(MealFoodPickUIState()) {
 
@@ -88,7 +92,12 @@ class MealFoodPickViewModel @Inject constructor(
         viewModelScope.launch {
             submitMealFoods(id, state.draft.toFoods())
                 // 받았든 더는 고를 수 없든 이 화면에서 할 일은 끝났다.
-                .onSuccess { closeToHistory() }
+                .onSuccess { result ->
+                    (result as? SubmitMealFoodsResult.Accepted)?.cutscene
+                        ?.takeIf { it.isFirst }
+                        ?.let { notifyCutsceneAcquired(it.cutsceneId) }
+                    closeToHistory()
+                }
                 .onFailure { dispatch(MealFoodPickReducerEvent.SubmitFailed) }
         }
     }

@@ -1,5 +1,6 @@
 package com.dandi.nyummy.home.presentation
 
+import com.dandi.nyummy.room.domain.MyRoomPage
 import androidx.lifecycle.viewModelScope
 import com.dandi.nyummy.cat.domain.CatBrain
 import com.dandi.nyummy.cat.domain.CatMood
@@ -13,6 +14,7 @@ import com.dandi.nyummy.cat.entity.CatLineVO
 import com.dandi.nyummy.common.domain.error.runSuspendCatching
 import com.dandi.nyummy.common.domain.helper.CompanionMemoryHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
+import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
 import com.dandi.nyummy.common.domain.helper.TutorialHelper
 import com.dandi.nyummy.common.domain.navigation.AppLinks
 import com.dandi.nyummy.common.entity.time.DeviceTime
@@ -26,6 +28,7 @@ import com.dandi.nyummy.home.domain.tti.HomeTTIPage
 import com.dandi.nyummy.home.entity.HomeSummaryVO
 import com.dandi.nyummy.mailbox.domain.MailboxPage
 import com.dandi.nyummy.meal.domain.SubmitTutorialMealUseCase
+import com.dandi.nyummy.meal.domain.TutorialMealResult
 import com.dandi.nyummy.settings.domain.SettingsPage
 import com.dandi.nyummy.shop.domain.CoinChargeTracker
 import com.dandi.nyummy.shop.domain.GetCoinChargeNoticeUseCase
@@ -55,6 +58,7 @@ class HomeViewModel @Inject constructor(
     private val ttiHelper: TTIHelper,
     private val tutorialHelper: TutorialHelper,
     private val submitTutorialMeal: SubmitTutorialMealUseCase,
+    private val notifyCutsceneAcquired: NotifyCutsceneAcquiredUseCase,
     private val getHomeNotices: GetHomeNoticesUseCase,
     private val closeHomeNotice: CloseHomeNoticeUseCase,
     private val getCoinChargeNotice: GetCoinChargeNoticeUseCase,
@@ -141,6 +145,7 @@ class HomeViewModel @Inject constructor(
             HomeIntent.ClickMail -> navigationHelper.navigateTo(MailboxPage)
             HomeIntent.ClickNotice -> Unit
             HomeIntent.ClickSettings -> navigationHelper.navigateTo(SettingsPage)
+            HomeIntent.ClickMyRoom -> navigationHelper.navigateTo(MyRoomPage)
             HomeIntent.ToggleUiHidden ->
                 dispatch(HomeReducerEvent.UiHiddenChanged(hidden = !currentState.isUiHidden))
             HomeIntent.ClickCat -> onCatTapped()
@@ -344,6 +349,7 @@ class HomeViewModel @Inject constructor(
     /**
      * 건너뛰기를 확정했다. 튜토리얼 식사 전이면 튜토리얼 식사를 대신 기록해 서버에 마쳤다고 남긴다(실패 안내는 UseCase가 한다).
      * 결과와 상관없이 냐미 건강 이야기만 남기고 바로 보인다.
+     * 튜토리얼 식사가 접수되면 서버가 기본 컷신을 도감에 넣으므로 하단 탭 빨간 점을 바로 켠다(홈에 머물러 홈 진입 때 다시 읽지 않는다).
      */
     private fun skipTutorial() {
         dispatch(HomeReducerEvent.TutorialSkipConfirmChanged(null))
@@ -351,7 +357,11 @@ class HomeViewModel @Inject constructor(
         dispatch(HomeReducerEvent.HealthStoryChanged(HomeHealthStoryUiState()))
         val beforeMeal = !currentState.summary.isTutorialCompleted
         tutorialRecordJob = viewModelScope.launch {
-            if (beforeMeal) submitTutorialMeal()
+            if (beforeMeal) {
+                submitTutorialMeal().onSuccess {
+                    if (it is TutorialMealResult.Accepted) notifyCutsceneAcquired(TUTORIAL_CUTSCENE_ID)
+                }
+            }
             tutorialHelper.skipToHealthStory()
         }
     }
@@ -543,3 +553,6 @@ private val StepsBeforeStory = setOf(
     TutorialStep.ROOM,
     TutorialStep.HOME_ROOM_SAVED,
 )
+
+/** 튜토리얼 식사 뒤 서버가 도감에 넣는 기본 컷신(기본 띠욧). */
+private const val TUTORIAL_CUTSCENE_ID = 1
