@@ -32,6 +32,9 @@
     <string name="collection_locked_late_night">야식 때 만나요</string>
     <string name="collection_locked_rare">아주 가끔 만나요</string>
     <string name="collection_locked_weekday">특정 요일에 만나요</string>
+    <string name="collection_detail_first_met">처음 만난 날</string>
+    <string name="collection_detail_replay">다시 보기</string>
+    <string name="collection_locked_title">아직 못 만났어요</string>
     <string name="collection_locked_hint_everyday">식사를 기록하면 만날 수 있어요.</string>
     <string name="collection_locked_hint_morning">아침 식사를 기록하면 만날 수 있어요.</string>
     <string name="collection_locked_hint_lunch">점심 식사를 기록하면 만날 수 있어요.</string>
@@ -39,6 +42,8 @@
     <string name="collection_locked_hint_late_night">밤늦게 식사를 기록하면 만날 수 있어요.</string>
     <string name="collection_locked_hint_rare">식사를 기록하다 보면 아주 가끔 만나요.</string>
     <string name="collection_locked_hint_weekday">특정 요일에 식사를 기록하면 만날 수 있어요.</string>
+    <string name="collection_confirm">확인</string>
+    <string name="collection_close">닫기</string>
     <string name="collection_rare_description">희귀</string>
     <string name="cutscene_title_tiyot">기본 띠욧</string>
     <string name="cutscene_title_hot_fuu_fuu">앗뜨거</string>

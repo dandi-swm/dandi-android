@@ -13,6 +13,8 @@ sealed interface CollectionReducerEvent : ReducerEvent {
 
     data class SheetOpened(val sheet: CollectionSheet?) : CollectionReducerEvent
 
+    data class CutsceneViewed(val cutsceneId: Int) : CollectionReducerEvent
+
     data class ClaimStarted(val bundle: CutsceneBundle) : CollectionReducerEvent
 
     data class ClaimSucceeded(val reward: CutsceneBundleRewardVO) : CollectionReducerEvent

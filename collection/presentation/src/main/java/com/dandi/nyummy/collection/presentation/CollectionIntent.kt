@@ -17,6 +17,8 @@ sealed interface CollectionIntent : MviIntent {
     /** 모은 현황 시트에서 묶음 행을 눌렀다. 시트를 닫고 그 칩을 고른다. */
     data class ClickOverviewBundle(val bundle: CutsceneBundle) : CollectionIntent
 
+    data class ClickReplay(val cutsceneId: Int) : CollectionIntent
+
     data class ClickClaim(val bundle: CutsceneBundle) : CollectionIntent
 
     data object DismissSheet : CollectionIntent
