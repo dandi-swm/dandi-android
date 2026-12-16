@@ -43,6 +43,10 @@
     <string name="collection_locked_hint_late_night">밤 9시부터 새벽 5시 사이에 기록하면 만날 수 있어요.</string>
     <string name="collection_locked_hint_rare">식사를 기록하다 보면 아주 가끔 만나요.</string>
     <string name="collection_locked_hint_weekday">주말 오전 9시~오후 2시, 또는 월·금요일에 기록하면 만날 수 있어요.</string>
+    <string name="collection_confirm">확인</string>
+    <string name="collection_acquire_title">새 이야기!</string>
+    <string name="collection_acquire_progress">%1$s %2$d / %3$d</string>
+    <string name="collection_acquire_reward">완성 선물 보기</string>
     <string name="collection_rare_description">희귀</string>
     <string name="cutscene_title_tiyot">기본 띠욧</string>
     <string name="cutscene_title_hot_fuu_fuu">앗뜨거</string>

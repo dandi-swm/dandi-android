@@ -43,6 +43,10 @@
     <string name="collection_locked_hint_late_night">Log a meal between 9 PM and 5 AM to meet this one.</string>
     <string name="collection_locked_hint_rare">Keep logging meals. This one shows up once in a while.</string>
     <string name="collection_locked_hint_weekday">Log a meal anytime on Mon or Fri, or 9 AM–2 PM on weekends, to meet this one.</string>
+    <string name="collection_confirm">OK</string>
+    <string name="collection_acquire_title">New story!</string>
+    <string name="collection_acquire_progress">%1$s %2$d / %3$d</string>
+    <string name="collection_acquire_reward">See your reward</string>
     <string name="collection_rare_description">Rare</string>
     <string name="cutscene_title_tiyot">Classic Tiyot</string>
     <string name="cutscene_title_hot_fuu_fuu">Too Hot!</string>
