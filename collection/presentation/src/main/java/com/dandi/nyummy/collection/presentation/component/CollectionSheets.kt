@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dandi.nyummy.collection.entity.CutsceneVO
 import com.dandi.nyummy.collection.entity.CutsceneBundle
+import com.dandi.nyummy.collection.entity.CutsceneBundleProgressVO
 import com.dandi.nyummy.collection.presentation.R
 import com.dandi.nyummy.collection.presentation.model.cutsceneName
 import com.dandi.nyummy.collection.presentation.model.lockedHintRes
@@ -27,7 +31,9 @@ import com.dandi.nyummy.collection.presentation.model.nameRes
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyBottomSheet
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyButton
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyButtonStyle
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummyLinearProgress
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyText
+import com.dandi.nyummy.common.presentation.designsystem.foundation.nyummyClickable
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
 
 /** 모은 컷신 상세 시트. 그림 받침 위 큰 컷신 그림, 이름과 묶음, 처음 만난 날, 다시 보기. */
@@ -122,6 +128,55 @@ internal fun LockedCutsceneSheet(
     }
 }
 
+/** 모은 현황 시트. 합계와 막대, 묶음 7개 행(받기 버튼 포함). 행을 누르면 그 묶음으로 간다. */
+@Composable
+internal fun CollectionOverviewSheet(
+    collectedCount: Int,
+    totalCount: Int,
+    bundles: List<CutsceneBundleProgressVO>,
+    claimingBundle: CutsceneBundle?,
+    onBundleClick: (CutsceneBundle) -> Unit,
+    onClaim: (CutsceneBundle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NyummyBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s8),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NyummyText(
+                    text = stringResource(R.string.collection_sheet_title),
+                    style = NyummyTheme.typography.titleM,
+                    color = NyummyTheme.colors.content.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                NyummyText(
+                    text = stringResource(R.string.collection_count, collectedCount, totalCount),
+                    style = NyummyTheme.typography.numberS,
+                    color = if (collectedCount == 0) NyummyTheme.colors.content.quiet else NyummyTheme.colors.content.brand,
+                )
+            }
+            Spacer(Modifier.height(NyummyTheme.spacing.s2))
+            NyummyLinearProgress(
+                progress = if (totalCount > 0) collectedCount.toFloat() / totalCount else 0f,
+                size = OverviewBarSize,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(NyummyTheme.spacing.s4))
+            bundles.forEach { progress ->
+                CollectionBundleRow(
+                    progress = progress,
+                    claiming = claimingBundle == progress.bundle,
+                    onClaim = { onClaim(progress.bundle) },
+                    compact = true,
+                    modifier = Modifier.nyummyClickable(onClick = { onBundleClick(progress.bundle) }, singleClick = true),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun ArtStage(background: androidx.compose.ui.graphics.Color, content: @Composable () -> Unit) {
     Box(
@@ -150,3 +205,4 @@ private val DetailArtWidth = 180.dp
 private val DetailArtHeight = 270.dp
 private val DetailStarSize = 22.dp
 private val DetailStarInset = 13.dp
+private val OverviewBarSize = com.dandi.nyummy.common.presentation.designsystem.component.NyummyLinearProgressSize.S

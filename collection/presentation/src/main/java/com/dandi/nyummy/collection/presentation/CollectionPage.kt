@@ -27,7 +27,9 @@ import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
 import com.dandi.nyummy.collection.presentation.component.CollectedCutsceneSheet
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleChips
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleRow
+import com.dandi.nyummy.collection.presentation.component.CollectionClaimedStage
 import com.dandi.nyummy.collection.presentation.component.CollectionHeader
+import com.dandi.nyummy.collection.presentation.component.CollectionOverviewSheet
 import com.dandi.nyummy.collection.presentation.component.CutsceneCard
 import com.dandi.nyummy.collection.presentation.component.LockedCutsceneSheet
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
@@ -123,7 +125,19 @@ internal fun CollectionScreen(
                 onDismiss = dismiss,
             )
         }
-        CollectionSheet.Overview, null -> Unit
+        CollectionSheet.Overview -> CollectionOverviewSheet(
+            collectedCount = uiState.collection.collectedCount,
+            totalCount = uiState.collection.totalCount,
+            bundles = uiState.collection.bundles,
+            claimingBundle = uiState.claimingBundle,
+            onBundleClick = { onIntent(CollectionIntent.ClickOverviewBundle(it)) },
+            onClaim = { onIntent(CollectionIntent.ClickClaim(it)) },
+            onDismiss = dismiss,
+        )
+        null -> Unit
+    }
+    uiState.claimedReward?.let { reward ->
+        CollectionClaimedStage(reward = reward, onContinue = { onIntent(CollectionIntent.DismissClaimed) })
     }
 }
 

@@ -43,6 +43,7 @@ class CollectionViewModel @Inject constructor(
             is CollectionIntent.ClickReplay -> navigationHelper.navigateTo(CollectionReplayPage(intent.cutsceneId))
             is CollectionIntent.ClickClaim -> claim(intent.bundle)
             CollectionIntent.DismissSheet -> dispatch(CollectionReducerEvent.SheetOpened(null))
+            CollectionIntent.DismissClaimed -> dispatch(CollectionReducerEvent.ClaimedDismissed)
         }
     }
 
@@ -55,6 +56,7 @@ class CollectionViewModel @Inject constructor(
         // 한 곳에서 받으면 도감 행과 모은 현황 행이 같은 상태를 보므로 둘 다 받음으로 바뀐다.
         is CollectionReducerEvent.ClaimSucceeded -> state.copy(
             claimingBundle = null,
+            claimedReward = event.reward,
             sheet = null,
             collection = state.collection.copy(
                 bundles = state.collection.bundles.map { progress ->
@@ -70,6 +72,7 @@ class CollectionViewModel @Inject constructor(
             ),
         )
         CollectionReducerEvent.ClaimFailed -> state.copy(claimingBundle = null)
+        CollectionReducerEvent.ClaimedDismissed -> state.copy(claimedReward = null)
     }
 
     private fun load() {

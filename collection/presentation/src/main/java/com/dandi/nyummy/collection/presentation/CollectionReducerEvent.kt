@@ -20,4 +20,6 @@ sealed interface CollectionReducerEvent : ReducerEvent {
     data class ClaimSucceeded(val reward: CutsceneBundleRewardVO) : CollectionReducerEvent
 
     data object ClaimFailed : CollectionReducerEvent
+
+    data object ClaimedDismissed : CollectionReducerEvent
 }

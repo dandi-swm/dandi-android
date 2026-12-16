@@ -43,9 +43,14 @@
     <string name="collection_locked_hint_rare">Keep logging meals. This one shows up once in a while.</string>
     <string name="collection_locked_hint_weekday">Log a meal on certain days to meet this one.</string>
     <string name="collection_confirm">OK</string>
+    <string name="collection_sheet_title">Stories collected</string>
     <string name="collection_acquire_title">New story!</string>
     <string name="collection_acquire_progress">%1$s %2$d / %3$d</string>
     <string name="collection_acquire_reward">See your reward</string>
+    <string name="collection_claim_title">Reward claimed!</string>
+    <string name="collection_claim_bundle">%s complete</string>
+    <string name="collection_claim_amount">+%d</string>
+    <string name="collection_continue">Continue</string>
     <string name="collection_close">Close</string>
     <string name="collection_rare_description">Rare</string>
     <string name="cutscene_title_tiyot">Classic Tiyot</string>
