@@ -13,6 +13,11 @@ import com.dandi.nyummy.cat.entity.CatMotionVO
 import com.dandi.nyummy.cat.entity.CatState
 import com.dandi.nyummy.cat.entity.SpriteClipVO
 import com.dandi.nyummy.cat.entity.SpriteFrameVO
+import com.dandi.nyummy.collection.domain.CutsceneCollectionRepository
+import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
+import com.dandi.nyummy.collection.entity.CutsceneBundle
+import com.dandi.nyummy.collection.entity.CutsceneBundleRewardVO
+import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
 import com.dandi.nyummy.common.domain.analytics.AnalyticsEvent
 import com.dandi.nyummy.common.domain.analytics.AnalyticsHelper
 import com.dandi.nyummy.common.domain.helper.CompanionMemoryHelper
@@ -57,9 +62,14 @@ import com.dandi.nyummy.tti.TTIHelper
 import com.dandi.nyummy.tti.TTIMetaData
 import com.dandi.nyummy.tti.TTIPage
 import com.dandi.nyummy.tti.TimelineCategory
+import java.io.IOException
+import java.time.LocalDateTime
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -76,9 +86,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.IOException
-import java.time.LocalDateTime
-import kotlin.random.Random
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -107,6 +114,18 @@ class HomeViewModelTest {
         }
 
         override suspend fun claim(event: CoinChargeEventVO, coinPackageId: Long): CoinChargeGrantVO = error("홈은 지급하지 않는다")
+    }
+
+    /** 튜토리얼 건너뛰기로 켜는 컬렉션 빨간 점. 얻은 컷신 id만 기록한다. */
+    private val acquiredCutscenes = object : CutsceneCollectionRepository {
+        val ids = mutableListOf<Int>()
+        override val hasNew: StateFlow<Boolean> = MutableStateFlow(false)
+        override suspend fun getCollection(): CutsceneCollectionVO = CutsceneCollectionVO.empty
+        override suspend fun markViewed(cutsceneId: Int) = Unit
+        override suspend fun claimBundleReward(bundle: CutsceneBundle): CutsceneBundleRewardVO = error("홈은 보상을 받지 않는다")
+        override fun onAcquired(cutsceneId: Int) {
+            ids += cutsceneId
+        }
     }
 
     private val state get() = viewModel.uiState.value
@@ -153,6 +172,7 @@ class HomeViewModelTest {
                 navigationHelper = navigationHelper,
                 ttiHelper = FakeTTIHelper,
             ),
+            notifyCutsceneAcquired = NotifyCutsceneAcquiredUseCase(acquiredCutscenes),
             getHomeNotices = GetHomeNoticesUseCase(
                 repository = homeRepository,
                 deviceHelper = object : DeviceHelper {

@@ -1,5 +1,7 @@
 package com.dandi.nyummy.main.presentation.navigation
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,7 +29,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.view.WindowCompat
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
-import com.dandi.nyummy.collection.presentation.component.LocalCutsceneSpecs
 import com.dandi.nyummy.common.domain.message.MessageEffect
 import com.dandi.nyummy.common.domain.message.canShowDialogOver
 import com.dandi.nyummy.common.domain.navigation.Page
@@ -52,8 +53,11 @@ import com.dandi.nyummy.common.presentation.helper.LocalNavigationHelper
 import com.dandi.nyummy.history.domain.HistoryPage
 import com.dandi.nyummy.home.domain.HomePage
 import com.dandi.nyummy.meal.domain.MealRecordPage
+import com.dandi.nyummy.collection.domain.CollectionPage
+import com.dandi.nyummy.collection.presentation.CollectionBadgeViewModel
+import com.dandi.nyummy.collection.presentation.component.LocalCutsceneSpecs
 import com.dandi.nyummy.meal.presentation.component.ceremony.mealCutsceneSpecOf
-import com.dandi.nyummy.room.domain.MyRoomPage
+import kotlinx.collections.immutable.persistentSetOf
 import com.dandi.nyummy.shop.domain.ShopPage
 import kotlinx.coroutines.flow.Flow
 
@@ -83,6 +87,12 @@ fun RootComposable(
     val currentRoute = currentKey?.let { appRouteByPath[it.path] }
     SystemBarIconsEffect(lightIcons = currentRoute?.usesLightSystemBarIcons == true)
     val currentTabIndex = mainTabIndexOf(currentKey?.path)
+    // 하단 탭 컬렉션의 빨간 점. 로그인 뒤 홈에 들어올 때마다 도감을 조용히 다시 읽어 맞춘다.
+    val collectionBadge: CollectionBadgeViewModel = hiltViewModel()
+    val hasNewCutscene by collectionBadge.hasNew.collectAsStateWithLifecycle()
+    LaunchedEffect(currentKey?.path == HomePage.PATH) {
+        if (currentKey?.path == HomePage.PATH) collectionBadge.refresh()
+    }
     val latestOnScreenShown by rememberUpdatedState(onScreenShown)
     // 경로는 라우트 패턴이라 식사 id 같은 값이 들어가지 않는다.
     LaunchedEffect(currentKey?.path) {
@@ -199,13 +209,7 @@ fun RootComposable(
                             centerAction = NyummyMealRecordAction,
                             centerActionIndex = MealRecordActionIndex,
                             onCenterActionClick = onMealRecordClick,
-                            tabModifier = { index ->
-                                if (mainTabPages[index] == MyRoomPage) {
-                                    Modifier.coachMarkTarget(MainCoachMarkKeys.MyRoomTab) { onSelectTab(index) }
-                                } else {
-                                    Modifier
-                                }
-                            },
+                            dotIndices = if (hasNewCutscene) CollectionTabDot else persistentSetOf(),
                             centerActionModifier = Modifier.coachMarkTarget(MainCoachMarkKeys.MealRecord, onMealRecordClick),
                         )
                     }
@@ -228,12 +232,15 @@ fun RootComposable(
 }
 
 /**
- * 하단 내비 탭 순서대로 이동할 화면. [NyummyMainTabs]의 순서(홈, 마이룸, 기록, 상점)와 같다.
- * 마이룸 탭은 하단 내비 없는 마이룸 화면으로 가는 지름길이라 탭 루트가 아니다(뒤로 가면 보던 탭으로 돌아온다).
+ * 하단 내비 탭 순서대로 이동할 화면. [NyummyMainTabs]의 순서(홈, 컬렉션, 기록, 상점)와 같다.
+ * 마이룸은 탭에서 빠지고 홈 화면의 마이룸 버튼으로 간다.
  */
-internal val mainTabPages: List<Page> = listOf(HomePage, MyRoomPage, HistoryPage, ShopPage)
+internal val mainTabPages: List<Page> = listOf(HomePage, CollectionPage, HistoryPage, ShopPage)
 
-/** 가운데 식사 기록 버튼 앞에 올 탭 수. 탭 네 개 가운데(마이룸과 기록 사이)에 둔다. */
+/** 새 컷신이 있을 때 빨간 점을 다는 탭(컬렉션). */
+private val CollectionTabDot = persistentSetOf(mainTabPages.indexOf(CollectionPage))
+
+/** 가운데 식사 기록 버튼 앞에 올 탭 수. 탭 네 개 가운데(컬렉션과 기록 사이)에 둔다. */
 internal const val MealRecordActionIndex = 2
 
 /** [path] 화면이 [mainTabPages]에서 몇 번째인지. 탭 화면이 아니면 -1이다. */

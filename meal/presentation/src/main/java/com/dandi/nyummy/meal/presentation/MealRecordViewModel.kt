@@ -11,6 +11,8 @@ import com.dandi.nyummy.common.domain.message.IconType
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyTutorialLesson
 import com.dandi.nyummy.common.presentation.mvi.MviViewModel
 import com.dandi.nyummy.home.domain.HomePage
+import com.dandi.nyummy.collection.domain.CollectionAcquiredPage
+import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.meal.domain.CancelMealUseCase
 import com.dandi.nyummy.meal.domain.ImportGalleryMealPhotoUseCase
@@ -160,7 +162,7 @@ class MealRecordViewModel @Inject constructor(
                 else -> Unit
             }
 
-            MealRecordIntent.ClickDone -> if (currentState.isSubmitSucceeded) finishRecord()
+            MealRecordIntent.ClickDone -> if (currentState.isSubmitSucceeded) finishRecord(afterCeremony = true)
 
             is MealRecordIntent.CeremonyStageFinished -> advanceCeremony(intent.stage)
 
@@ -223,7 +225,7 @@ class MealRecordViewModel @Inject constructor(
                 } ?: state
 
             is MealRecordReducerEvent.SubmitSucceeded ->
-                state.updateCeremony { it.accepted(event.rewardBoxGrade, event.cutscene) }
+                state.updateCeremony { it.accepted(event.rewardBoxGrade, event.cutscene, event.acquisition) }
 
             MealRecordReducerEvent.SubmitFailed ->
                 state.updateCeremony { it.copy(submit = MealSubmitStatus.Failed) }
@@ -271,6 +273,7 @@ class MealRecordViewModel @Inject constructor(
                         submit = MealSubmitStatus.Accepted(pick.rewardBoxGrade),
                         stage = if (event.cutscene == null) MealCeremonyStage.Ate else MealCeremonyStage.Reaction,
                         cutscene = event.cutscene,
+                        acquisition = event.acquisition,
                     ),
                 )
             } ?: state
@@ -393,7 +396,7 @@ class MealRecordViewModel @Inject constructor(
                 .onSuccess { result ->
                     when (result) {
                         is SubmitMealFoodsResult.Accepted ->
-                            dispatch(MealRecordReducerEvent.FoodsTaken(cutsceneOf(result.cutscene)))
+                            dispatch(MealRecordReducerEvent.FoodsTaken(cutsceneOf(result.cutscene), result.cutscene))
                         SubmitMealFoodsResult.Closed -> finishRecord()
                     }
                 }
@@ -483,7 +486,7 @@ class MealRecordViewModel @Inject constructor(
         val ceremony = currentState.phase as? MealCameraPhase.Ceremony ?: return
         if (ceremony.stage != finished) return
         when (val next = ceremony.nextStage()) {
-            null -> finishRecord()
+            null -> finishRecord(afterCeremony = true)
             ceremony.stage -> Unit
             else -> dispatch(MealRecordReducerEvent.CeremonyStageChanged(next))
         }
@@ -518,11 +521,26 @@ class MealRecordViewModel @Inject constructor(
      * 기록 플로우를 마치고 화면을 닫은 뒤 홈으로 간다. 연출에 쓰던 촬영 파일도 이때 지운다.
      * 완료·닫기·백·연출 끝이 같은 프레임에 겹쳐도 이동 신호는 한 번만 나가도록 래치한다.
      */
-    private fun finishRecord() {
+    private fun finishRecord(afterCeremony: Boolean = false) {
         if (currentState.isFinishing) return
+        val acquired = (currentState.phase as? MealCameraPhase.Ceremony)?.acquisition?.takeIf { afterCeremony && it.isFirst }
         currentState.phase.submittedPhotoPath?.let(::deletePhotoFile)
         dispatch(MealRecordReducerEvent.FinishStarted)
-        closeToHome()
+        if (acquired != null) closeToAcquired(acquired) else closeToHome()
+    }
+
+    /** 연출을 다 보고 컷신을 처음 얻었으면 홈 대신 새 컷신 획득 화면을 연다. 그 화면의 확인이 홈으로 간다. */
+    private fun closeToAcquired(acquired: MealCutsceneResultVO) {
+        navigationHelper.navigateToBack()
+        navigationHelper.navigateTo(
+            CollectionAcquiredPage(
+                cutsceneId = acquired.cutsceneId,
+                bundle = CutsceneBundle.fromId(acquired.bundleId),
+                bundleCollectedCount = acquired.bundleCollectedCount,
+                bundleTotalCount = acquired.bundleTotalCount,
+                isBundleCompleted = acquired.isBundleCompleted,
+            ),
+        )
     }
 
     /**
@@ -605,7 +623,7 @@ private val MealRecordUIState.analyticsStage: String
 private const val MIN_WAIT_MILLIS = 3_000L
 
 /**
- * 튜토리얼 식사 뒤에 트는 컷신. 서버는 튜토리얼에서 컷신을 고르지 않고(204) 도감에도 넣지 않으므로,
- * 무작위로 고르지 않고 늘 기본 편(id 1, 기본 띠욧)을 튼다.
+ * 튜토리얼 식사 뒤에 트는 컷신. 서버는 튜토리얼 응답(204)에 컷신을 주지 않고 기본 편(id 1, 기본 띠욧)을 도감에 넣으므로,
+ * 무작위로 고르지 않고 늘 그 편을 튼다. 도감에는 들어가지만 획득 화면은 띄우지 않는다.
  */
 private val TutorialCutscene = MealCutscene.Tiyot

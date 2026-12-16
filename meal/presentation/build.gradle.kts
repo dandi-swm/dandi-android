@@ -63,6 +63,8 @@ dependencies {
     implementation(project(":history:domain"))
     // 기록을 마치면 홈 탭(HomePage)으로 보낸다.
     implementation(project(":home:domain"))
+    // 연출을 마치고 컷신을 처음 얻었으면 새 컷신 획득 화면(CollectionAcquiredPage)을 연다.
+    implementation(project(":collection:domain"))
     implementation(project(":room:domain"))
     implementation(project(":common:presentation"))
 

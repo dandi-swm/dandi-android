@@ -1,5 +1,12 @@
 package com.dandi.nyummy.main.presentation.navigation
 
+import com.dandi.nyummy.collection.domain.CollectionAcquiredPage
+import com.dandi.nyummy.collection.domain.CollectionPage
+import com.dandi.nyummy.collection.domain.CollectionReplayPage
+import com.dandi.nyummy.collection.entity.CutsceneBundle
+import com.dandi.nyummy.collection.presentation.CollectionPage as CollectionScreenPage
+import com.dandi.nyummy.collection.presentation.acquired.CollectionAcquiredPage as CollectionAcquiredScreenPage
+import com.dandi.nyummy.collection.presentation.replay.CollectionReplayPage as CollectionReplayScreenPage
 import com.dandi.nyummy.auth.domain.EmailLoginPage
 import com.dandi.nyummy.auth.domain.LoginPage
 import com.dandi.nyummy.auth.domain.PasswordResetPage
@@ -189,6 +196,46 @@ val appRoutes: List<AppRoute> = listOf(
         },
         render = { args ->
             MealFoodPickPage(mealId = args[MealFoodPickRoute.ARG_MEAL_ID]?.toLongOrNull() ?: 0L)
+        },
+    ),
+    AppRoute(
+        // 냐미 이야기 도감(하단 탭 컬렉션). 새 컷신 획득의 "완성 선물 보기"는 묶음 인자로 그 칩을 골라 연다.
+        path = CollectionPage.PATH,
+        isBottomTab = true,
+        render = { args -> CollectionScreenPage(initialBundle = CutsceneBundle.fromId(args[CollectionPage.ARG_BUNDLE])) },
+    ),
+    AppRoute(
+        // 모은 컷신 다시 보기. 하단 탭 없이 화면 가득 재생하고, 닫으면 도감으로 돌아간다.
+        path = CollectionReplayPage.PATH,
+        drawsBehindSystemBars = true,
+        syntheticStack = { args ->
+            listOf(
+                GenericNavKey(HomePage.PATH),
+                GenericNavKey(CollectionPage.PATH),
+                GenericNavKey(CollectionReplayPage.PATH, args),
+            )
+        },
+        render = { args -> CollectionReplayScreenPage(cutsceneId = args[CollectionReplayPage.ARG_CUTSCENE_ID]?.toIntOrNull() ?: 0) },
+    ),
+    AppRoute(
+        // 새 컷신 획득. 식사 연출을 마친 뒤 처음 얻은 컷신이면 식사 기록 화면 대신 뜬다. 짙은 무대라 시스템 바 글자를 밝게 한다.
+        path = CollectionAcquiredPage.PATH,
+        drawsBehindSystemBars = true,
+        usesLightSystemBarIcons = true,
+        syntheticStack = { args ->
+            listOf(
+                GenericNavKey(HomePage.PATH),
+                GenericNavKey(CollectionAcquiredPage.PATH, args),
+            )
+        },
+        render = { args ->
+            CollectionAcquiredScreenPage(
+                cutsceneId = args[CollectionAcquiredPage.ARG_CUTSCENE_ID]?.toIntOrNull() ?: 0,
+                bundle = CutsceneBundle.fromId(args[CollectionAcquiredPage.ARG_BUNDLE]),
+                bundleCollectedCount = args[CollectionAcquiredPage.ARG_BUNDLE_COLLECTED]?.toIntOrNull() ?: 0,
+                bundleTotalCount = args[CollectionAcquiredPage.ARG_BUNDLE_TOTAL]?.toIntOrNull() ?: 0,
+                isBundleCompleted = args[CollectionAcquiredPage.ARG_COMPLETED].toBoolean(),
+            )
         },
     ),
     AppRoute(

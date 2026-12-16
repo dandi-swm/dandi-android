@@ -1,5 +1,10 @@
 package com.dandi.nyummy.meal.presentation.foodpick
 
+import com.dandi.nyummy.collection.domain.CutsceneCollectionRepository
+import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
+import com.dandi.nyummy.collection.entity.CutsceneBundle
+import com.dandi.nyummy.collection.entity.CutsceneBundleRewardVO
+import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
 import com.dandi.nyummy.common.domain.error.HttpResponseException
 import com.dandi.nyummy.common.domain.error.HttpResponseStatus
 import com.dandi.nyummy.history.domain.HistoryPage
@@ -16,6 +21,8 @@ import com.dandi.nyummy.meal.presentation.RecordingNavigationHelper
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -36,6 +43,19 @@ class MealFoodPickViewModelTest {
     private val repository = FakeMealFoodRepository()
     private val navigationHelper = RecordingNavigationHelper()
     private val messageHelper = RecordingMessageHelper()
+
+    /** 하단 탭 빨간 점을 켠 컷신 id만 기록한다. */
+    private val acquiredCutscenes = object : CutsceneCollectionRepository {
+        val ids = mutableListOf<Int>()
+        override val hasNew: StateFlow<Boolean> = MutableStateFlow(false)
+        override suspend fun getCollection(): CutsceneCollectionVO = CutsceneCollectionVO.empty
+        override suspend fun markViewed(cutsceneId: Int) = Unit
+        override suspend fun claimBundleReward(bundle: CutsceneBundle): CutsceneBundleRewardVO = error("고르기 화면은 보상을 받지 않는다")
+        override fun onAcquired(cutsceneId: Int) {
+            ids += cutsceneId
+        }
+    }
+
     private val foods = listOf(FoundFoodVO(11, "밥"), FoundFoodVO(12, "된장찌개"), FoundFoodVO(13, "배추김치"))
 
     @Before
@@ -210,6 +230,7 @@ class MealFoodPickViewModelTest {
         val viewModel = MealFoodPickViewModel(
             getFoundFoods = GetFoundFoodsUseCase(repository, FakeResourceHelper(), messageHelper, navigationHelper, FakeTTIHelper()),
             submitMealFoods = SubmitMealFoodsUseCase(repository, FakeResourceHelper(), messageHelper, navigationHelper, FakeTTIHelper()),
+            notifyCutsceneAcquired = NotifyCutsceneAcquiredUseCase(acquiredCutscenes),
             navigationHelper = navigationHelper,
         )
         viewModel.onIntent(MealFoodPickIntent.Enter(MEAL_ID))

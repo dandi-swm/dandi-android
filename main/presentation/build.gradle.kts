@@ -79,6 +79,7 @@ dependencies {
     implementation(project(":onboarding:domain"))
     implementation(project(":onboarding:presentation"))
     implementation(project(":collection:domain"))
+    implementation(project(":collection:entity"))
     implementation(project(":collection:presentation"))
     implementation(project(":shop:domain"))
     implementation(project(":shop:presentation"))
