@@ -1,7 +1,21 @@
 package com.dandi.nyummy.collection.presentation
 
+import com.dandi.nyummy.collection.entity.CutsceneBundle
+import com.dandi.nyummy.collection.entity.CutsceneBundleRewardVO
+import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
 import com.dandi.nyummy.common.presentation.mvi.ReducerEvent
 
-/** 컬렉션 화면 상태를 변이시키는 내부 이벤트. 준비 중 화면이라 아직 항목이 없다. */
-// TODO: 컬렉션 기능 구현 시 실제 이벤트를 추가한다.
-sealed interface CollectionReducerEvent : ReducerEvent
+/** 냐미 이야기 도감 화면 상태를 변이시키는 내부 이벤트. */
+sealed interface CollectionReducerEvent : ReducerEvent {
+    data class Loaded(val collection: CutsceneCollectionVO) : CollectionReducerEvent
+
+    data class BundleSelected(val bundle: CutsceneBundle) : CollectionReducerEvent
+
+    data class SheetOpened(val sheet: CollectionSheet?) : CollectionReducerEvent
+
+    data class ClaimStarted(val bundle: CutsceneBundle) : CollectionReducerEvent
+
+    data class ClaimSucceeded(val reward: CutsceneBundleRewardVO) : CollectionReducerEvent
+
+    data object ClaimFailed : CollectionReducerEvent
+}
