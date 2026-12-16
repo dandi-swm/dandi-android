@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.view.WindowCompat
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
+import com.dandi.nyummy.collection.presentation.component.LocalCutsceneSpecs
 import com.dandi.nyummy.common.domain.message.MessageEffect
 import com.dandi.nyummy.common.domain.message.canShowDialogOver
 import com.dandi.nyummy.common.domain.navigation.Page
@@ -51,6 +52,7 @@ import com.dandi.nyummy.common.presentation.helper.LocalNavigationHelper
 import com.dandi.nyummy.history.domain.HistoryPage
 import com.dandi.nyummy.home.domain.HomePage
 import com.dandi.nyummy.meal.domain.MealRecordPage
+import com.dandi.nyummy.meal.presentation.component.ceremony.mealCutsceneSpecOf
 import com.dandi.nyummy.room.domain.MyRoomPage
 import com.dandi.nyummy.shop.domain.ShopPage
 import kotlinx.coroutines.flow.Flow
@@ -209,7 +211,11 @@ fun RootComposable(
                     }
                 }
             ) { innerPadding ->
-                CompositionLocalProvider(LocalBottomBarVisibility provides bottomBarVisibility) {
+                // 도감은 컷신 그림과 재생 정의를 식사 모듈에서 빌려 쓴다. 두 모듈은 서로 모르고 여기서 잇는다.
+                CompositionLocalProvider(
+                    LocalBottomBarVisibility provides bottomBarVisibility,
+                    LocalCutsceneSpecs provides ::mealCutsceneSpecOf,
+                ) {
                     AppNavHost(
                         backStack = backStack,
                         modifier = if (currentRoute?.drawsBehindBottomBar == true) Modifier else Modifier.padding(innerPadding),

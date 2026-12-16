@@ -793,3 +793,6 @@ private val AllStars = CutsceneSpec(
         wordFullScale = 1.3f,
     ),
 )
+
+/** 서버 컷신 숫자 id의 컷신 정의. 도감의 카드 그림과 다시 보기가 쓴다. 앱이 모르는 id면 null이다. */
+fun mealCutsceneSpecOf(cutsceneId: Int): CutsceneSpec? = MealCutscene.fromId(cutsceneId)?.spec
