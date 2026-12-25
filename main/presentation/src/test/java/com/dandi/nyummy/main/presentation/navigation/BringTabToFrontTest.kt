@@ -56,4 +56,26 @@ class BringTabToFrontTest {
 
         assertEquals(listOf(home, history), stack)
     }
+
+    @Test
+    fun `도감 탭도 인자 없이 오면 링크 인자 엔트리를 인자째 맨 위로 올려 화면 상태를 지킨다`() {
+        val collection = GenericNavKey("/collection")
+        val linked = GenericNavKey("/collection", mapOf("bundle" to "morning"))
+        val stack = mutableListOf<NavKey>(home, linked, settings)
+
+        stack.bringTabToFront(collection)
+
+        assertEquals(listOf(home, settings, linked), stack)
+    }
+
+    @Test
+    fun `링크로 연 도감 탭이 맨 위일 때 도감 탭을 다시 눌러도 화면을 새로 만들지 않는다`() {
+        val collection = GenericNavKey("/collection")
+        val linked = GenericNavKey("/collection", mapOf("bundle" to "morning"))
+        val stack = mutableListOf<NavKey>(home, linked)
+
+        stack.bringTabToFront(collection)
+
+        assertEquals(listOf(home, linked), stack)
+    }
 }
