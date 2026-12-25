@@ -36,6 +36,10 @@
     <string name="collection_locked_late_night">야식 때 만나요</string>
     <string name="collection_locked_rare">아주 가끔 만나요</string>
     <string name="collection_locked_weekday">월·금·주말에만</string>
+    <string name="collection_confirm">확인</string>
+    <string name="collection_acquire_title">새 이야기!</string>
+    <string name="collection_acquire_progress">%1$s %2$d / %3$d</string>
+    <string name="collection_acquire_reward">완성 선물 보기</string>
     <string name="collection_rare_description">희귀</string>
     <string name="cutscene_title_tiyot">기본 띠욧</string>
     <string name="cutscene_title_hot_fuu_fuu">앗뜨거</string>

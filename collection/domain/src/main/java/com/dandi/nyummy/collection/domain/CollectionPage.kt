@@ -44,6 +44,7 @@ data class CollectionReplayPage(val cutsceneId: Int) : Page {
  * @property bundleCollectedCount 이번 것까지 포함한 그 묶음의 모은 수
  * @property bundleTotalCount 그 묶음의 전체 수
  * @property isBundleCompleted 이번 획득으로 묶음이 다 찼다. 버튼이 "완성 선물 보기"가 된다
+ * @property returnsToPrevious 확인을 누르면 홈 대신 앞 화면으로 돌아간다(기록 탭에서 음식을 골라 얻었을 때). 뒤로 가기와 같다
  */
 data class CollectionAcquiredPage(
     val cutsceneId: Int,
@@ -51,6 +52,7 @@ data class CollectionAcquiredPage(
     val bundleCollectedCount: Int,
     val bundleTotalCount: Int,
     val isBundleCompleted: Boolean,
+    val returnsToPrevious: Boolean = false,
 ) : Page {
 
     override fun toRoute(): NavRoute = NavRoute(
@@ -61,6 +63,7 @@ data class CollectionAcquiredPage(
             ARG_BUNDLE_COLLECTED to bundleCollectedCount.toString(),
             ARG_BUNDLE_TOTAL to bundleTotalCount.toString(),
             ARG_COMPLETED to isBundleCompleted.toString(),
+            ARG_RETURNS_TO_PREVIOUS to returnsToPrevious.toString(),
         ),
     )
 
@@ -70,6 +73,7 @@ data class CollectionAcquiredPage(
         const val ARG_BUNDLE_COLLECTED = "bundleCollected"
         const val ARG_BUNDLE_TOTAL = "bundleTotal"
         const val ARG_COMPLETED = "completed"
+        const val ARG_RETURNS_TO_PREVIOUS = "returnsToPrevious"
         const val PATH = "/collection/acquired/{$ARG_CUTSCENE_ID}"
     }
 }

@@ -36,6 +36,10 @@
     <string name="collection_locked_late_night">Meet 9 PM–5 AM</string>
     <string name="collection_locked_rare">Rarely shows up</string>
     <string name="collection_locked_weekday">Mon/Fri/weekend</string>
+    <string name="collection_confirm">OK</string>
+    <string name="collection_acquire_title">New story!</string>
+    <string name="collection_acquire_progress">%1$s %2$d / %3$d</string>
+    <string name="collection_acquire_reward">See your reward</string>
     <string name="collection_rare_description">Rare</string>
     <string name="cutscene_title_tiyot">Classic Tiyot</string>
     <string name="cutscene_title_hot_fuu_fuu">Too Hot!</string>

@@ -166,7 +166,7 @@ fun RewardGlow(
 
 /**
  * 흰 글자에 무대색 테두리를 두른 제목. 상자 무대 위의 제목과 받은 보상 이름에 쓴다.
- * 밝은 빛줄기 위에서도 읽히게 테두리를 두른다.
+ * 밝은 빛줄기 위에서도 읽히게 테두리를 두른다. 테두리 사본과 글자는 같은 [maxLines]로 같은 자리에서 줄을 바꾼다.
  */
 @Composable
 fun RewardHeadline(
@@ -174,6 +174,7 @@ fun RewardHeadline(
     modifier: Modifier = Modifier,
     style: TextStyle = NyummyTheme.typography.displayL,
     stroke: Dp = HeadlineStroke,
+    maxLines: Int = 1,
 ) {
     val strokePx = with(LocalDensity.current) { stroke.toPx() }
     Box(modifier) {
@@ -184,14 +185,14 @@ fun RewardHeadline(
             modifier = Modifier.clearAndSetSemantics { },
             color = NyummyTheme.colors.bg.sceneRewardStage,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = maxLines,
         )
         NyummyText(
             text = text,
             style = style,
             color = NyummyTheme.colors.bg.surface,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = maxLines,
         )
     }
 }
