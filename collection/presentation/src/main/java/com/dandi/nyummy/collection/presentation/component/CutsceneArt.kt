@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.dandi.nyummy.common.presentation.cutscene.CutsceneImageRequest
 import com.dandi.nyummy.common.presentation.cutscene.CutsceneSpec
-import com.dandi.nyummy.common.presentation.cutscene.rememberCutsceneImages
+import com.dandi.nyummy.common.presentation.cutscene.rememberCutsceneThumbnail
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -30,7 +30,7 @@ val LocalCutsceneSpecs = staticCompositionLocalOf<(Int) -> CutsceneSpec?> { { nu
 /**
  * 컷신 카드 그림. 컷신 마지막 그림을 냐미 얼굴([CutsceneFinale.focus])이 보이게 잘라 채운다.
  * [locked]면 Figma 밑그림처럼 흑백·밝게·대비를 올린 그림을 27%로 바탕 위에 곱하기로 얹는다(스펙 3.2).
- * 그림을 읽는 동안이나 정의가 없으면 바탕만 보인다. 바탕과 모서리는 부르는 쪽이 그린다.
+ * 그림을 읽는 동안이나 정의가 없으면 바탕만 보인다. 한 번 읽은 그림은 메모리 캐시에 두어 다시 볼 때 바로 그린다. 바탕과 모서리는 부르는 쪽이 그린다.
  */
 @Composable
 internal fun CutsceneArt(
@@ -43,8 +43,8 @@ internal fun CutsceneArt(
         val density = LocalDensity.current
         val size = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
         if (size.width <= 0f || size.height <= 0f) return@BoxWithConstraints
-        val requests = remember(spec, size) { listOf(CutsceneImageRequest(spec.finale.image, size)) }
-        val image = rememberCutsceneImages(requests)[0] ?: return@BoxWithConstraints
+        val request = remember(spec, size) { CutsceneImageRequest(spec.finale.image, size) }
+        val image = rememberCutsceneThumbnail(request) ?: return@BoxWithConstraints
         val focus = spec.finale.focus
         Canvas(Modifier.fillMaxSize()) {
             val (srcOffset, srcSize) = coverCrop(image, this.size, focus.x, focus.y)

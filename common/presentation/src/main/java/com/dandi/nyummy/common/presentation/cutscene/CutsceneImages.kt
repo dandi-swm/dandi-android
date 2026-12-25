@@ -2,11 +2,15 @@ package com.dandi.nyummy.common.presentation.cutscene
 
 import android.content.res.Resources
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
@@ -37,6 +41,34 @@ fun rememberCutsceneImages(requests: List<CutsceneImageRequest>): Map<Int, Image
         }
     }
     return images
+}
+
+/** 카드 그림 메모리 캐시 크기. xxhdpi 카드 한 장이 약 0.5MB라 30장쯤 들어간다. */
+private const val ThumbnailCacheBytes = 16 * 1024 * 1024
+
+/** 도감 카드처럼 여러 번 다시 그리는 작은 그림. 화면을 떠났다 와도 다시 읽지 않는다(식사 연출의 큰 그림은 넣지 않는다). */
+private val thumbnails = object : LruCache<CutsceneImageRequest, ImageBitmap>(ThumbnailCacheBytes) {
+    override fun sizeOf(key: CutsceneImageRequest, value: ImageBitmap): Int = value.width * value.height * 4
+}
+
+/** 카드 원본을 한꺼번에 여러 장 풀지 않게 동시 디코딩을 줄인다. */
+private val thumbnailDispatcher = Dispatchers.IO.limitedParallelism(3)
+
+/**
+ * 그림 한 장을 [rememberCutsceneImages]처럼 줄여 읽되, 메모리 캐시에 두고 같은 요청이면 다시 읽지 않는다.
+ * 격자처럼 같은 그림이 화면 밖으로 나갔다 들어오는 곳에 쓴다.
+ */
+@Composable
+fun rememberCutsceneThumbnail(request: CutsceneImageRequest): ImageBitmap? {
+    val resources = LocalContext.current.resources
+    var image by remember(request) { mutableStateOf(thumbnails[request]) }
+    LaunchedEffect(request) {
+        if (image == null) {
+            image = withContext(thumbnailDispatcher) { decodeToCover(resources, request) }
+                ?.also { thumbnails.put(request, it) }
+        }
+    }
+    return image
 }
 
 private fun decodeToCover(resources: Resources, request: CutsceneImageRequest): ImageBitmap? {
