@@ -15,11 +15,15 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -135,10 +139,15 @@ internal fun CollectionBundleChips(
     ) {
         bundles.forEach { progress ->
             Box {
+                // 고른 칩이 줄 밖에 있으면(링크, 모은 현황, 처음 고른 묶음) 보이는 곳으로 옮긴다.
+                val requester = remember { BringIntoViewRequester() }
+                val isSelected = progress.bundle == selected
+                LaunchedEffect(isSelected) { if (isSelected) requester.bringIntoView() }
                 NyummyChip(
                     text = stringResource(progress.bundle.chipRes),
-                    selected = progress.bundle == selected,
+                    selected = isSelected,
                     onClick = { onSelect(progress.bundle) },
+                    modifier = Modifier.bringIntoViewRequester(requester),
                 )
                 if (progress.hasNew) {
                     CollectionUnreadDot(
@@ -184,17 +193,21 @@ internal fun CollectionBundleRow(
             verticalArrangement = Arrangement.spacedBy(if (compact) NyummyTheme.spacing.s6 else NyummyTheme.spacing.s8),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                NyummyText(
-                    text = stringResource(progress.bundle.nameRes),
-                    style = NyummyTheme.typography.labelM,
-                    color = colors.content.primary,
-                    maxLines = 1,
-                )
-                if (compact && progress.hasNew) {
-                    Spacer(Modifier.width(NyummyTheme.spacing.s6))
-                    CollectionUnreadDot()
+                // 이름이 길면 이름만 줄이고 모은 수는 온전히 보인다.
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    NyummyText(
+                        text = stringResource(progress.bundle.nameRes),
+                        style = NyummyTheme.typography.labelM,
+                        color = colors.content.primary,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (compact && progress.hasNew) {
+                        Spacer(Modifier.width(NyummyTheme.spacing.s6))
+                        CollectionUnreadDot()
+                    }
                 }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(NyummyTheme.spacing.s8))
                 NyummyText(
                     text = stringResource(R.string.collection_count, progress.collectedCount, progress.totalCount),
                     style = NyummyTheme.typography.numberXs,

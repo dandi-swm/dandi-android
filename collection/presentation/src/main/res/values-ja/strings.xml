@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="collection_title">ニャミのものがたり図鑑</string>
+    <string name="collection_title">ものがたり図鑑</string>
     <string name="collection_loading">図鑑を読み込んでいます</string>
     <string name="collection_load_failed_voice">おはなしを読み込めなかったよ</string>
     <string name="collection_load_failed_body">しばらくしてからもう一度お試しください。</string>

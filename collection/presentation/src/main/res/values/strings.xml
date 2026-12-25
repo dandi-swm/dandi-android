@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="collection_title">Nyummy\'s Story Album</string>
+    <string name="collection_title">Story Album</string>
     <string name="collection_loading">Loading the collection</string>
     <string name="collection_load_failed_voice">I couldn\'t load the stories</string>
     <string name="collection_load_failed_body">Please try again in a moment.</string>
