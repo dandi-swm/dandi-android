@@ -7,6 +7,7 @@ import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.collection.entity.CutsceneBundleRewardStatus
 import com.dandi.nyummy.common.presentation.mvi.MviViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -19,6 +20,9 @@ class CollectionViewModel @Inject constructor(
     /** 링크로 받은 묶음은 처음 한 번만 고른다. 다시 보기에서 돌아올 때 사용자가 고른 칩을 덮지 않는다. */
     private var initialBundleApplied = false
 
+    /** 화면이 보일 때마다 다시 읽으므로 앞 조회는 취소한다. */
+    private var loadJob: Job? = null
+
     override fun onIntent(intent: CollectionIntent) {
         when (intent) {
             is CollectionIntent.ScreenResumed -> {
@@ -28,6 +32,7 @@ class CollectionViewModel @Inject constructor(
                 }
                 load()
             }
+            CollectionIntent.Retry -> load()
             is CollectionIntent.SelectBundle -> dispatch(CollectionReducerEvent.BundleSelected(intent.bundle))
             is CollectionIntent.ClickCutscene -> openCutscene(intent.cutsceneId)
             CollectionIntent.ClickCountPill -> dispatch(CollectionReducerEvent.SheetOpened(CollectionSheet.Overview))
@@ -41,7 +46,10 @@ class CollectionViewModel @Inject constructor(
     }
 
     override fun reduce(state: CollectionUIState, event: CollectionReducerEvent): CollectionUIState = when (event) {
-        is CollectionReducerEvent.Loaded -> state.copy(collection = event.collection, isLoaded = true)
+        CollectionReducerEvent.LoadStarted -> state.copy(isLoadFailed = false)
+        is CollectionReducerEvent.Loaded -> state.copy(collection = event.collection, isLoaded = true, isLoadFailed = false)
+        // 이미 읽은 도감이 있으면 새로 고침이 실패해도 그대로 둔다.
+        CollectionReducerEvent.LoadFailed -> state.copy(isLoadFailed = !state.isLoaded)
         is CollectionReducerEvent.BundleSelected -> state.copy(selectedBundle = event.bundle)
         is CollectionReducerEvent.SheetOpened -> state.copy(sheet = event.sheet)
         is CollectionReducerEvent.ClaimStarted -> state.copy(claimingBundle = event.bundle)
@@ -66,8 +74,12 @@ class CollectionViewModel @Inject constructor(
     }
 
     private fun load() {
-        viewModelScope.launch {
-            getCollection().onSuccess { dispatch(CollectionReducerEvent.Loaded(it)) }
+        loadJob?.cancel()
+        dispatch(CollectionReducerEvent.LoadStarted)
+        loadJob = viewModelScope.launch {
+            getCollection()
+                .onSuccess { dispatch(CollectionReducerEvent.Loaded(it)) }
+                .onFailure { dispatch(CollectionReducerEvent.LoadFailed) }
         }
     }
 

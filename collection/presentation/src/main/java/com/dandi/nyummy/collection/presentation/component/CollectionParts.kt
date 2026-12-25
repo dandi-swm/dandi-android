@@ -63,6 +63,7 @@ internal fun CollectionHeader(
     totalCount: Int,
     onCountClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showCount: Boolean = true,
 ) {
     val description = stringResource(R.string.collection_count_description, collectedCount, totalCount)
     Row(
@@ -78,6 +79,8 @@ internal fun CollectionHeader(
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
+        // 도감을 읽기 전에는 "0 / 0" 알약을 그리지 않는다(눌러도 빈 현황 시트가 열린다).
+        if (!showCount) return@Row
         val shape = RoundedCornerShape(NyummyTheme.radius.full)
         Row(
             modifier = Modifier

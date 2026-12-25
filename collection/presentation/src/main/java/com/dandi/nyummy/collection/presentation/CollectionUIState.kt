@@ -22,13 +22,15 @@ sealed interface CollectionSheet {
  * 냐미 이야기 도감 화면 상태.
  *
  * @property collection 서버가 준 도감
- * @property isLoaded 첫 조회가 끝났는지. 끝나기 전에도 빈 도감 모양으로 그린다
+ * @property isLoaded 첫 조회가 끝났는지. false면 칩, 진척도, 격자 자리에 로딩이나 실패를 그린다
+ * @property isLoadFailed 첫 조회가 실패했다(다시 시도 버튼). 이미 읽은 도감이 있으면 새로 고침이 실패해도 false다
  * @property selectedBundle 고른 묶음 칩
  * @property claimingBundle 보상을 받는 중인 묶음. 그동안 그 받기 버튼을 다시 누를 수 없다
  */
 data class CollectionUIState(
     val collection: CutsceneCollectionVO = CutsceneCollectionVO.empty,
     val isLoaded: Boolean = false,
+    val isLoadFailed: Boolean = false,
     val selectedBundle: CutsceneBundle = CutsceneBundle.EVERYDAY,
     val sheet: CollectionSheet? = null,
     val claimingBundle: CutsceneBundle? = null,

@@ -7,7 +7,11 @@ import com.dandi.nyummy.common.presentation.mvi.ReducerEvent
 
 /** 냐미 이야기 도감 화면 상태를 변이시키는 내부 이벤트. */
 sealed interface CollectionReducerEvent : ReducerEvent {
+    data object LoadStarted : CollectionReducerEvent
+
     data class Loaded(val collection: CutsceneCollectionVO) : CollectionReducerEvent
+
+    data object LoadFailed : CollectionReducerEvent
 
     data class BundleSelected(val bundle: CutsceneBundle) : CollectionReducerEvent
 

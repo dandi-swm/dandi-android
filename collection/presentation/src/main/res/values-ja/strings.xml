@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="collection_title">ニャミのものがたり図鑑</string>
+    <string name="collection_loading">図鑑を読み込んでいます</string>
+    <string name="collection_load_failed_voice">おはなしを読み込めなかったよ</string>
+    <string name="collection_load_failed_body">しばらくしてからもう一度お試しください。</string>
+    <string name="collection_retry">もう一度試す</string>
     <string name="collection_count">%1$d / %2$d</string>
     <string name="collection_count_description">集めたおはなし %1$d / %2$d、集めた状況を見る</string>
     <string name="collection_chip_everyday">ふだん</string>

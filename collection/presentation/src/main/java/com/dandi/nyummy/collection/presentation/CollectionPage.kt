@@ -1,25 +1,33 @@
 package com.dandi.nyummy.collection.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.dandi.nyummy.collection.entity.CutsceneVO
 import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.collection.entity.CutsceneBundleProgressVO
 import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
+import com.dandi.nyummy.collection.entity.CutsceneVO
+import com.dandi.nyummy.collection.presentation.R
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleChips
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleRow
 import com.dandi.nyummy.collection.presentation.component.CollectionHeader
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummySpinner
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummyStateAction
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummyStateSurface
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
 
 /**
@@ -59,7 +67,16 @@ internal fun CollectionScreen(
             totalCount = uiState.collection.totalCount,
             onCountClick = { onIntent(CollectionIntent.ClickCountPill) },
             modifier = Modifier.padding(horizontal = NyummyTheme.spacing.gutter),
+            showCount = uiState.isLoaded,
         )
+        if (!uiState.isLoaded) {
+            CollectionLoadState(
+                isFailed = uiState.isLoadFailed,
+                onRetry = { onIntent(CollectionIntent.Retry) },
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
+            return@Column
+        }
         Spacer(Modifier.height(NyummyTheme.spacing.s10))
         CollectionBundleChips(
             selected = bundle,
@@ -77,10 +94,47 @@ internal fun CollectionScreen(
 }
 
 
+/** 첫 조회 전에는 스피너, 실패하면 다시 시도를 그린다. */
+@Composable
+private fun CollectionLoadState(
+    isFailed: Boolean,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        if (isFailed) {
+            NyummyStateSurface.Error(
+                voice = stringResource(R.string.collection_load_failed_voice),
+                message = stringResource(R.string.collection_load_failed_body),
+                retry = NyummyStateAction(stringResource(R.string.collection_retry), onRetry),
+            )
+        } else {
+            NyummySpinner(contentDescription = stringResource(R.string.collection_loading))
+        }
+    }
+}
+
 @Preview(showBackground = true, widthDp = 390, heightDp = 767)
 @Composable
 private fun CollectionEmptyPreview() {
-    NyummyTheme { CollectionScreen(uiState = CollectionUIState.empty, onIntent = {}) }
+    val bundles = CutsceneBundle.entries.mapIndexed { index, it ->
+        CutsceneBundleProgressVO(bundle = it, displayOrder = index + 1, isRare = it == CutsceneBundle.RARE, totalCount = 8)
+    }
+    NyummyTheme {
+        CollectionScreen(
+            uiState = CollectionUIState(
+                collection = CutsceneCollectionVO(totalCount = 59, bundles = bundles),
+                isLoaded = true,
+            ),
+            onIntent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 767)
+@Composable
+private fun CollectionLoadFailedPreview() {
+    NyummyTheme { CollectionScreen(uiState = CollectionUIState(isLoadFailed = true), onIntent = {}) }
 }
 
 @Preview(showBackground = true, widthDp = 390, heightDp = 767)
@@ -93,6 +147,7 @@ private fun CollectionPartialPreview() {
     NyummyTheme {
         CollectionScreen(
             uiState = CollectionUIState(
+                isLoaded = true,
                 collection = CutsceneCollectionVO(
                     totalCount = 59,
                     collectedCount = 11,

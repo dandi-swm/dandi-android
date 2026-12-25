@@ -8,6 +8,9 @@ sealed interface CollectionIntent : MviIntent {
     /** 화면이 보였다. 도감을 다시 읽는다. [initialBundle]은 링크로 고를 묶음이다(처음 한 번만). */
     data class ScreenResumed(val initialBundle: CutsceneBundle? = null) : CollectionIntent
 
+    /** 첫 조회 실패 화면의 다시 시도. */
+    data object Retry : CollectionIntent
+
     data class SelectBundle(val bundle: CutsceneBundle) : CollectionIntent
 
     data class ClickCutscene(val cutsceneId: Int) : CollectionIntent
