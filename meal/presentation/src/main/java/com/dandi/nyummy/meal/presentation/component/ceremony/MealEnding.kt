@@ -105,13 +105,14 @@ import kotlin.math.roundToInt
  * 컷신과 같은 무대([CutsceneStage])와 칸([CutscenePanelView])을 쓰고, 섬광이나 빛줄기는 쓰지 않습니다.
  * 사진은 칸에 맞춰 자를 뿐 다른 변형은 하지 않습니다.
  *
+ * @param cutscene 접히기 전에 보일 컷신. 없으면 1번은 건너뛰고 사진이 칸에 있는 모습에서 시작한다.
  * @param title 내레이션 상자 글. 상자가 우편함에 들어가면 "우편함에 쏙!"으로 바뀐다.
  * @param playIntro 처음부터 재생할지. 처음 그릴 때만 본다. 아니면 끝난 모습으로 둔다.
  */
 @Composable
 internal fun MealEnding(
     photoPath: String,
-    cutscene: MealCutscene,
+    cutscene: MealCutscene?,
     @StringRes title: Int,
     showDone: Boolean,
     playIntro: Boolean,
@@ -124,16 +125,16 @@ internal fun MealEnding(
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val start = remember { if (playIntro) 0f else 1f }
-    val fold = remember { Animatable(start) }
+    val fold = remember { Animatable(if (cutscene == null) 1f else start) }
     val epilogueIn = remember { Animatable(start) }
     val stampIn = remember { Animatable(start) }
     val captionIn = remember { Animatable(start) }
     val noteIn = remember { Animatable(start) }
     val shake = remember { Animatable(0f) }
-    var finaleShown by remember { mutableStateOf(start == 1f) }
+    var finaleShown by remember { mutableStateOf(start == 1f || cutscene == null) }
     var noteLanded by remember { mutableStateOf(start == 1f) }
     val latestOnFinaleShown by rememberUpdatedState(onFinaleShown)
-    val finale = cutscene.spec.finale
+    val finale = cutscene?.spec?.finale
     val stamp = painterResource(R.drawable.meal_ending_paw_stamp)
     val stampTint = ColorFilter.tint(NyummyTheme.colors.content.danger.copy(alpha = StampAlpha))
     val paper = CutsceneBackdrop.Paper.color()
@@ -142,7 +143,7 @@ internal fun MealEnding(
         if (start == 1f) return@LaunchedEffect
         // 그림을 읽는 사이에 접기가 앞서 나가면 첫 움직임이 잘려 보인다.
         snapshotFlow { finaleShown }.first { it }
-        fold.animateTo(1f, tween(FoldMillis, easing = FastOutSlowInEasing))
+        if (fold.value < 1f) fold.animateTo(1f, tween(FoldMillis, easing = FastOutSlowInEasing))
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         launch { epilogueIn.animateTo(1f, spring(dampingRatio = SlamDamping, stiffness = Spring.StiffnessMedium)) }
         delay(StampDelayMillis)
@@ -160,13 +161,16 @@ internal fun MealEnding(
         val photoCorners = remember(frame) { frame.corners(PhotoShape) }
         val epilogueCorners = remember(frame) { frame.corners(EpilogueShape) }
         val requests = remember(frame, finale) {
-            listOf(
-                CutsceneImageRequest(finale.image, frame.screen),
+            // 마무리 그림을 먼저, 배부른 냐미를 다음에 읽는다. 컷신이 없으면 마무리 그림이 빠진다.
+            listOfNotNull(
+                finale?.let { CutsceneImageRequest(it.image, frame.screen) },
                 CutsceneImageRequest(R.drawable.meal_cutscene_epilogue, epilogueCorners.bounds().size),
             )
         }
         val images = rememberCutsceneImages(requests)
-        val finaleLoaded = images[0] != null
+        val finaleImage = if (finale != null) images[0] else null
+        val epilogueImage = images[if (finale != null) 1 else 0]
+        val finaleLoaded = finale == null || finaleImage != null
         LaunchedEffect(finaleLoaded) {
             if (finaleLoaded) {
                 finaleShown = true
@@ -204,14 +208,14 @@ internal fun MealEnding(
                     if (photoReady && t >= SwapAt) {
                         drawPainterIn(photo, coverRect(photoSizeNow, window, CenterFocus))
                     } else {
-                        images[0]?.let { drawImageIn(it, coverRect(it.sizeF, window, finale.focus)) }
+                        if (finale != null) finaleImage?.let { drawImageIn(it, coverRect(it.sizeF, window, finale.focus)) }
                     }
                 }
                 if (t > 0f) drawPath(path, ink, style = Stroke(width = frame.inkPx * t, join = StrokeJoin.Miter))
             }
 
             // 2. 배부른 냐미.
-            images[1]?.let { image ->
+            epilogueImage?.let { image ->
                 CutscenePanelView(corners = epilogueCorners, inkPx = frame.inkPx, appear = { epilogueIn.value }) { bounds, zoom ->
                     drawImageIn(image, coverRect(image.sizeF, bounds, EpilogueFocus, zoom))
                 }

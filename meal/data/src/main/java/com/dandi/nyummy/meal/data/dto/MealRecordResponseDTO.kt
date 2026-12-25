@@ -3,11 +3,15 @@ package com.dandi.nyummy.meal.data.dto
 import com.dandi.nyummy.common.data.image.dto.ImageUploadUrlDTO
 import com.dandi.nyummy.meal.entity.CreatedMealVO
 import com.dandi.nyummy.meal.entity.FoundFoodVO
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.meal.entity.MealFoodConfirmVO
 import com.dandi.nyummy.meal.entity.MealRecognition
 import com.dandi.nyummy.meal.entity.MealImageUploadVO
 import com.dandi.nyummy.meal.entity.RewardBoxGrade
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 /** 공통 이미지 업로드 URL 발급 응답을 식사 사진 업로드 정보로 바꾼다. */
 internal fun ImageUploadUrlDTO.toVO(): MealImageUploadVO = MealImageUploadVO(
@@ -88,6 +92,22 @@ data class MealFoodsStatusDTO(
     val id: Long? = null,
     val status: String? = null,
 )
+
+/**
+ * 컷신 받기(`POST /api/v2/meals/{mealId}/cutscene`) 응답 본문. 음식 목록 보내기 응답에는 컷신이 없다(튜토리얼 식사도 204라 주지 않는다).
+ *
+ * @property cutsceneId 재생할 컷신의 숫자 id. 숫자가 아니면 쓰지 않는다
+ */
+@Serializable
+data class MealCutsceneDTO(
+    val cutsceneId: JsonElement? = null,
+) {
+    /** 숫자 id가 없으면 쓸 수 없어 null이다. 응답 전체가 깨지지 않도록 형태가 다른 값도 여기서 걸러 낸다. */
+    fun toVO(): MealCutsceneResultVO? {
+        val id = (cutsceneId as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull ?: return null
+        return MealCutsceneResultVO(cutsceneId = id).takeIf { id > 0 }
+    }
+}
 
 /** ID나 이름이 없는 줄은 보낼 수도 보여 줄 수도 없어 버린다. */
 private fun List<MealFoodDTO>?.toFoundFoods(): List<FoundFoodVO> = orEmpty().mapNotNull { food ->

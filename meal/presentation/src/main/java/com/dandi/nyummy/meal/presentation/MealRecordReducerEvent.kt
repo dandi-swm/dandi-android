@@ -37,7 +37,7 @@ sealed interface MealRecordReducerEvent : ReducerEvent {
     data object SubmitStarted : MealRecordReducerEvent
 
     /** 기록이 접수되어 연출이 맛 리액션으로 넘어갑니다. */
-    data class SubmitSucceeded(val rewardBoxGrade: RewardBoxGrade, val cutscene: MealCutscene) : MealRecordReducerEvent
+    data class SubmitSucceeded(val rewardBoxGrade: RewardBoxGrade, val cutscene: MealCutscene?) : MealRecordReducerEvent
 
     /** 서버가 사진에서 음식을 찾았습니다. 찾은 음식 고르기로 넘어갑니다. */
     data class FoodsFound(
@@ -71,7 +71,7 @@ sealed interface MealRecordReducerEvent : ReducerEvent {
     data object FoodsSubmitFailed : MealRecordReducerEvent
 
     /** 서버가 고른 목록을 받았습니다. 맛 리액션부터 연출을 잇습니다. */
-    data class FoodsTaken(val cutscene: MealCutscene) : MealRecordReducerEvent
+    data class FoodsTaken(val cutscene: MealCutscene?) : MealRecordReducerEvent
 
     /** 제출이 실패했습니다. 안내 후 곧장 홈으로 돌아갑니다. */
     data object SubmitFailed : MealRecordReducerEvent

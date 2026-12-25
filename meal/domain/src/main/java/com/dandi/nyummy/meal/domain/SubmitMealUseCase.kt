@@ -90,6 +90,7 @@ private val MealErrorType.analyticsReason: String
         MealErrorType.TUTORIAL_ALREADY_COMPLETED -> "tutorial_already_completed"
         MealErrorType.MEAL_FOODS_NOT_UPDATABLE -> "foods_not_updatable"
         MealErrorType.MEAL_NOT_FOUND -> "meal_not_found"
+        MealErrorType.CUTSCENE_NOT_CLAIMABLE -> "cutscene_not_claimable"
     }
 
 /** 제출 전 촬영본 검증·압축 실패. [reason] 은 사용자에게 보여 줄 안내 문구다. */

@@ -139,6 +139,7 @@
     <string name="meal_food_pick_add_confirm">추가</string>
     <string name="meal_food_pick_add_hint">음식 이름을 적으면 냐미가 영양을 같이 분석해요</string>
     <string name="meal_food_pick_submit">%1$d개 가져가기</string>
+    <string name="meal_food_pick_submitting">보내는 중</string>
     <string name="meal_food_pick_checked">선택됨</string>
     <string name="meal_food_pick_unchecked">선택 안 됨</string>
     <string name="meal_food_pick_load_failed">음식 목록을 불러오지 못했어요</string>

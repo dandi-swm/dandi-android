@@ -8,12 +8,16 @@ import com.dandi.nyummy.common.domain.helper.MessageHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
 import com.dandi.nyummy.common.domain.helper.TutorialHelper
 import com.dandi.nyummy.common.domain.message.IconType
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
 import com.dandi.nyummy.common.entity.time.DeviceTime
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyTutorialLesson
 import com.dandi.nyummy.common.presentation.mvi.MviViewModel
 import com.dandi.nyummy.home.domain.HomePage
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.meal.domain.CancelMealUseCase
 import com.dandi.nyummy.meal.domain.ImportGalleryMealPhotoUseCase
+import com.dandi.nyummy.meal.domain.ClaimMealCutsceneUseCase
+import com.dandi.nyummy.meal.domain.MealCutsceneClaim
 import com.dandi.nyummy.meal.domain.SubmitMealFoodsResult
 import com.dandi.nyummy.meal.domain.SubmitMealFoodsUseCase
 import com.dandi.nyummy.meal.domain.SubmitMealUseCase
@@ -41,6 +45,8 @@ import kotlin.time.TimeSource
 class MealRecordViewModel @Inject constructor(
     private val submitMeal: SubmitMealUseCase,
     private val submitMealFoods: SubmitMealFoodsUseCase,
+    private val claimMealCutscene: ClaimMealCutsceneUseCase,
+    private val cutsceneCollectionFeature: CutsceneCollectionFeature,
     private val cancelMeal: CancelMealUseCase,
     private val submitTutorialMeal: SubmitTutorialMealUseCase,
     private val tutorialHelper: TutorialHelper,
@@ -56,6 +62,7 @@ class MealRecordViewModel @Inject constructor(
         phase = MealRecordSnapshot.readFrom(savedStateHandle)?.toPhase() ?: MealCameraPhase.Preview,
         // 되살린 화면은 저장해 둔 사진 경로로 튜토리얼인지 이미 안다.
         isTutorialChecked = MealRecordSnapshot.readFrom(savedStateHandle) != null,
+        showsSubmittingProgress = cutsceneCollectionFeature.isEnabled,
     ),
 ) {
 
@@ -269,7 +276,7 @@ class MealRecordViewModel @Inject constructor(
                         photoPath = pick.photoPath,
                         source = pick.source,
                         submit = MealSubmitStatus.Accepted(pick.rewardBoxGrade),
-                        stage = MealCeremonyStage.Reaction,
+                        stage = if (event.cutscene == null) MealCeremonyStage.Ate else MealCeremonyStage.Reaction,
                         cutscene = event.cutscene,
                     ),
                 )
@@ -380,7 +387,8 @@ class MealRecordViewModel @Inject constructor(
     }
 
     /**
-     * 고른 음식을 보낸다. 서버가 받으면 맛 리액션부터 연출을 잇고, 영양 계산이 끝나기를 기다리지 않는다.
+     * 고른 음식을 보낸다. 서버가 받으면 이어서 컷신을 받고([ClaimMealCutsceneUseCase.afterRecord], 최대 5초, 실패는 안내 없이 컷신 없이 간다)
+     * 맛 리액션부터 연출을 잇는다. 영양 계산이 끝나기를 기다리지 않는다. 보내는 동안과 받는 동안 고르기 버튼은 잠긴다.
      * 고르는 사이 서버가 계산을 시작했거나 식사가 지워졌으면 UseCase 가 안내하고 홈으로 간다.
      * 그 밖의 실패는 UseCase 가 안내하고 고르기 화면에 머문다.
      */
@@ -392,12 +400,16 @@ class MealRecordViewModel @Inject constructor(
             submitMealFoods(pick.mealId, pick.draft.toFoods())
                 .onSuccess { result ->
                     when (result) {
-                        SubmitMealFoodsResult.ACCEPTED ->
-                            dispatch(
-                                MealRecordReducerEvent.FoodsTaken(
-                                    DeviceTime.now().let { now -> pickMealCutscene(now.hour, now.dayOfWeek) },
-                                ),
-                            )
+                        SubmitMealFoodsResult.ACCEPTED -> {
+                            // 도감 스위치가 꺼졌으면 지금 출시된 앱처럼 앱이 고르고, 컷신 받기 API를 부르지 않는다.
+                            if (!cutsceneCollectionFeature.isEnabled) {
+                                dispatch(MealRecordReducerEvent.FoodsTaken(pickCutsceneOnDevice()))
+                                return@onSuccess
+                            }
+                            val claim = claimMealCutscene.afterRecord(pick.mealId)
+                            analyticsHelper.logEvent(AnalyticsEvent.CutsceneClaim(source = CLAIM_SOURCE_RECORD, result = claim.analyticsResult))
+                            dispatch(MealRecordReducerEvent.FoodsTaken(cutsceneOf((claim as? MealCutsceneClaim.Claimed)?.cutscene)))
+                        }
                         SubmitMealFoodsResult.CLOSED -> finishRecord()
                     }
                 }
@@ -455,7 +467,7 @@ class MealRecordViewModel @Inject constructor(
                     when (result) {
                         is TutorialMealResult.Accepted -> {
                             waitMinimum(startedAt)
-                            dispatch(submitSucceeded(result.meal.rewardBoxGrade))
+                            dispatch(MealRecordReducerEvent.SubmitSucceeded(result.meal.rewardBoxGrade, tutorialCutscene()))
                         }
                         TutorialMealResult.AlreadyCompleted -> finishRecord()
                     }
@@ -472,9 +484,19 @@ class MealRecordViewModel @Inject constructor(
         delay((MIN_WAIT_MILLIS - startedAt.elapsedNow().inWholeMilliseconds).coerceAtLeast(0L))
     }
 
-    /** 접수되면 이번에 틀 컷신을 함께 정한다. 시간대는 기기 타임존 기준이다. */
-    private fun submitSucceeded(rewardBoxGrade: RewardBoxGrade) =
-        MealRecordReducerEvent.SubmitSucceeded(rewardBoxGrade, DeviceTime.now().let { now -> pickMealCutscene(now.hour, now.dayOfWeek) })
+    /**
+     * 틀 컷신. 서버가 고른 숫자 id의 컷신이다. 서버가 컷신을 주지 않았으면(null) 컷신이 없는 것이라 앱이 대신 고르지 않는다.
+     * 서버가 이 앱이 모르는 id(앱보다 나중에 추가된 컷신)를 골랐을 때도 null이다. 둘 다 리액션을 건너뛴다.
+     */
+    private fun cutsceneOf(server: MealCutsceneResultVO?): MealCutscene? =
+        server?.let { MealCutscene.fromId(it.cutsceneId) }
+
+    /** 도감 스위치가 꺼졌을 때 앱이 고르는 컷신(지금 출시된 앱의 방식). 시간대는 기기 타임존 기준이다. */
+    private fun pickCutsceneOnDevice(): MealCutscene = DeviceTime.now().let { now -> pickMealCutscene(now.hour, now.dayOfWeek) }
+
+    /** 튜토리얼 식사 뒤 컷신. 도감이 켜졌으면 서버가 도감에 넣는 기본 편이고, 꺼졌으면 앱이 고른다. */
+    private fun tutorialCutscene(): MealCutscene =
+        if (cutsceneCollectionFeature.isEnabled) TutorialCutscene else pickCutsceneOnDevice()
 
     /**
      * 연출 장면 [finished] 의 움직임이 끝나면 다음 장면으로 넘긴다. 다음 장면이 없으면 연출을 마치고 홈으로 간다.
@@ -604,3 +626,12 @@ private val MealRecordUIState.analyticsStage: String
  * 냐미가 숟가락을 들고 두근두근 기다리는 장면을 2초쯤 보여 준다.
  */
 private const val MIN_WAIT_MILLIS = 3_000L
+
+/** 분석 이벤트 `cutscene_claim`의 `source`. 기록 직후 고르기에서 받았다. */
+private const val CLAIM_SOURCE_RECORD = "record"
+
+/**
+ * 튜토리얼 식사 뒤에 트는 컷신. 서버는 튜토리얼 응답(204)에 컷신을 주지 않으므로,
+ * 무작위로 고르지 않고 늘 기본 편(id 1, 기본 띠욧)을 튼다.
+ */
+private val TutorialCutscene = MealCutscene.Tiyot

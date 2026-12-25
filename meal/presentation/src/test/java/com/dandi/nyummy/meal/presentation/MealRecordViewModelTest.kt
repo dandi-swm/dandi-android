@@ -23,6 +23,7 @@ import com.dandi.nyummy.common.entity.tutorial.TutorialStep
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyTutorialLesson
 import com.dandi.nyummy.home.domain.HomePage
 import com.dandi.nyummy.meal.domain.CancelMealUseCase
+import com.dandi.nyummy.meal.domain.ClaimMealCutsceneUseCase
 import com.dandi.nyummy.meal.domain.ImportGalleryMealPhotoUseCase
 import com.dandi.nyummy.meal.domain.MealErrorType
 import com.dandi.nyummy.meal.domain.SubmitMealFoodsUseCase
@@ -939,6 +940,7 @@ class MealRecordViewModelTest {
 
     private fun createViewModel(
         savedState: SavedStateHandle = SavedStateHandle(),
+        collectionEnabled: Boolean = true,
     ): MealRecordViewModel = MealRecordViewModel(
         submitMeal = SubmitMealUseCase(
             repository = mealRepository,
@@ -950,6 +952,8 @@ class MealRecordViewModelTest {
             ttiHelper = FakeTTIHelper(),
         ),
         submitMealFoods = SubmitMealFoodsUseCase(foodRepository, FakeResourceHelper(), messageHelper, navigationHelper, FakeTTIHelper()),
+        claimMealCutscene = ClaimMealCutsceneUseCase(foodRepository, FakeResourceHelper(), messageHelper, navigationHelper, FakeTTIHelper()),
+        cutsceneCollectionFeature = cutsceneCollectionFeatureOf(collectionEnabled),
         cancelMeal = CancelMealUseCase(foodRepository, FakeResourceHelper(), messageHelper, navigationHelper, FakeTTIHelper()),
         importGalleryMealPhoto = ImportGalleryMealPhotoUseCase(
             repository = mealRepository,

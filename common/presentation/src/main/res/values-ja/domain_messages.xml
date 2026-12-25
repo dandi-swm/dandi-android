@@ -84,6 +84,7 @@
     <string name="msg_meal_foods_meal_gone">削除された食事の記録です</string>
     <string name="msg_meal_foods_submit_failed">食べ物を送れませんでした。もう一度お試しください</string>
     <string name="msg_meal_foods_load_failed">食べ物リストを読み込めませんでした。もう一度お試しください</string>
+    <string name="msg_cutscene_claim_failed">おはなしを読み込めませんでした。しばらくしてからもう一度お試しください。</string>
 
     <!-- 기록 -->
     <string name="msg_history_meal_already_deleted">すでに削除された記録です</string>
