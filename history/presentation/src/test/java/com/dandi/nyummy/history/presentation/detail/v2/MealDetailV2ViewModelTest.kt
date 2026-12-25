@@ -1,5 +1,9 @@
 package com.dandi.nyummy.history.presentation.detail.v2
 
+import com.dandi.nyummy.history.presentation.cutsceneCollectionFeatureOf
+import com.dandi.nyummy.meal.domain.KnownCutscenes
+import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
+import com.dandi.nyummy.collection.domain.RecordingCutsceneCollectionRepository
 import com.dandi.nyummy.common.presentation.image.NyummyFoodIconCategory
 import com.dandi.nyummy.history.domain.AwaitMealAnalysisUseCase
 import com.dandi.nyummy.history.domain.DeleteMealFoodUseCase
@@ -16,8 +20,10 @@ import com.dandi.nyummy.history.entity.MealFoodChangeVO
 import com.dandi.nyummy.history.entity.MealFoodNutritionVO
 import com.dandi.nyummy.history.entity.MealFoodVO
 import com.dandi.nyummy.history.entity.MealHistoryVO
+import com.dandi.nyummy.history.presentation.FakeAnalyticsHelper
 import com.dandi.nyummy.history.presentation.FakeCompanionMemoryHelper
 import com.dandi.nyummy.history.presentation.FakeHistoryRepository
+import com.dandi.nyummy.history.presentation.FakeMealFoodRepository
 import com.dandi.nyummy.history.presentation.FakeMealV2Repository
 import com.dandi.nyummy.history.presentation.FakeMessageHelper
 import com.dandi.nyummy.history.presentation.FakeNavigationHelper
@@ -25,6 +31,7 @@ import com.dandi.nyummy.history.presentation.FakeResourceHelper
 import com.dandi.nyummy.history.presentation.FakeTTIHelper
 import com.dandi.nyummy.history.presentation.R
 import com.dandi.nyummy.history.presentation.detail.MealDetailMode
+import com.dandi.nyummy.meal.domain.ClaimMealCutsceneUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -55,6 +62,10 @@ class MealDetailV2ViewModelTest {
     private val historyRepository = FakeHistoryRepository()
     private val navigationHelper = FakeNavigationHelper()
     private val messageHelper = FakeMessageHelper()
+    private val mealFoodRepository = FakeMealFoodRepository()
+    private val collectionRepository = RecordingCutsceneCollectionRepository()
+    private val analyticsHelper = FakeAnalyticsHelper()
+    private var knownCutsceneIds = setOf(1, 2, 3)
 
     @Before
     fun setUp() {
@@ -473,7 +484,7 @@ class MealDetailV2ViewModelTest {
         canCreateAnalysisFeedback: Boolean = false,
     ) = MealDetailV2VO(meal = mealOf(status, canCreateAnalysisFeedback), foods = foods.toList())
 
-    private fun TestScope.enter(): MealDetailV2ViewModel = createViewModel().also {
+    private fun TestScope.enter(collectionEnabled: Boolean = true): MealDetailV2ViewModel = createViewModel(collectionEnabled).also {
         it.onIntent(MealDetailV2Intent.Enter(7L))
         advanceUntilIdle()
     }
@@ -482,7 +493,7 @@ class MealDetailV2ViewModelTest {
         it.onIntent(MealDetailV2Intent.ClickEditFood(mealFoodId))
     }
 
-    private fun createViewModel(): MealDetailV2ViewModel {
+    private fun createViewModel(collectionEnabled: Boolean = true): MealDetailV2ViewModel {
         val resourceHelper = FakeResourceHelper()
         val ttiHelper = FakeTTIHelper()
         return MealDetailV2ViewModel(
@@ -496,6 +507,11 @@ class MealDetailV2ViewModelTest {
             updateMealFood = UpdateMealFoodUseCase(repository, resourceHelper, messageHelper, navigationHelper, ttiHelper),
             deleteMealFood = DeleteMealFoodUseCase(repository, resourceHelper, messageHelper, navigationHelper, ttiHelper),
             awaitMealAnalysis = AwaitMealAnalysisUseCase(repository, resourceHelper, messageHelper, navigationHelper, ttiHelper),
+            claimMealCutscene = ClaimMealCutsceneUseCase(mealFoodRepository, resourceHelper, messageHelper, navigationHelper, ttiHelper),
+            cutsceneCollectionFeature = cutsceneCollectionFeatureOf(collectionEnabled),
+            notifyCutsceneAcquired = NotifyCutsceneAcquiredUseCase(collectionRepository),
+            knownCutscenes = KnownCutscenes { it in knownCutsceneIds },
+            analyticsHelper = analyticsHelper,
             navigationHelper = navigationHelper,
             messageHelper = messageHelper,
         )

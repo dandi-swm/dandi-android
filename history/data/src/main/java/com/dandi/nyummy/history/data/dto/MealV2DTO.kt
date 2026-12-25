@@ -21,6 +21,7 @@ import kotlinx.serialization.Serializable
  * @property nutrition 이 식사의 영양 합계
  * @property imageUrl 촬영 사진 URL
  * @property canCreateAnalysisFeedback AI 분석 평가를 받을 식사인지 여부
+ * @property canClaimCutscene 지금 컷신 받기를 부르면 새로 받을 수 있는지. 이미 받았거나 받을 수 없는 식사는 false
  * @property catComment 이 식사에 대한 냐미의 한 줄 피드백. 처음 계산이 끝날 때 한 번 만들고 바뀌지 않는다.
  * @property iconId 식사 아이콘 번호. 맨 위 줄(대표 음식)의 아이콘이다.
  * @property foods 음식 줄. V1 식사, 인식 중인 식사, 음식이 아닌 식사는 null이다.
@@ -35,6 +36,7 @@ data class MealV2DTO(
     val nutrition: NutritionDTO? = null,
     val imageUrl: String? = null,
     val canCreateAnalysisFeedback: Boolean? = null,
+    val canClaimCutscene: Boolean? = null,
     val catComment: String? = null,
     val iconId: Long? = null,
     val foods: List<MealFoodV2DTO>? = null,
@@ -58,6 +60,8 @@ data class MealV2DTO(
                 catComment = catComment?.trim() ?: "",
                 date = mealAt.toDeviceHistoryDate(),
                 canCreateAnalysisFeedback = canCreateAnalysisFeedback == true,
+                // 칸이 없으면(서버를 되돌렸을 때) 받을 수 없는 것으로 본다.
+                canClaimCutscene = canClaimCutscene == true,
             ),
             // ID가 없는 줄은 고칠 수도 지울 수도 없어 버린다. 순서는 서버가 준 그대로다(맨 위가 대표 음식).
             foods = foods.orEmpty().mapNotNull { it.toVO() },

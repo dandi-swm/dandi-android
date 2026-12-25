@@ -2,6 +2,7 @@ package com.dandi.nyummy.history.presentation.detail.v2
 
 import com.dandi.nyummy.common.presentation.image.NyummyFoodIconCategory
 import com.dandi.nyummy.common.presentation.mvi.UiState
+import com.dandi.nyummy.history.entity.MealAnalysisStatus
 import com.dandi.nyummy.history.entity.MealFoodChangeVO
 import com.dandi.nyummy.history.entity.MealFoodNutritionVO
 import com.dandi.nyummy.history.entity.MealFoodVO
@@ -24,6 +25,11 @@ import kotlinx.collections.immutable.persistentListOf
  * @property isSavingFoods 음식 목록 변경(순서, 추가, 한 줄 수정·삭제)을 서버에 보내는 중
  * @property foodSheet 음식 고치기 시트. null이면 닫혀 있습니다.
  * @property addNameInput 추가할 음식 이름 입력. 입력 줄이 닫혀 있으면 null입니다.
+ * @property isCutsceneOffered 이 화면에 있는 동안 서버가 한 번이라도 컷신을 받을 수 있다고 했는지. 다른 까닭으로 다시 받은 식사가
+ * false여도 버튼을 없애지 않으려고 기억합니다. 받았거나 받을 수 없는 식사로 판명되면 false로 돌아갑니다.
+ * @property isClaimingCutscene 컷신 받기를 보내는 중
+ * @property isResyncingFoods 음식 변경을 보내지 못해 식사를 다시 받는 중
+ * @property hasCompletedOnce 이 화면에서 계산이 끝난 식사를 받은 적이 있는지
  */
 data class MealDetailV2UIState(
     val meal: MealHistoryVO? = null,
@@ -38,11 +44,37 @@ data class MealDetailV2UIState(
     val isSavingFoods: Boolean = false,
     val foodSheet: MealFoodSheetUiState? = null,
     val addNameInput: String? = null,
+    val isCutsceneOffered: Boolean = false,
+    val isClaimingCutscene: Boolean = false,
+    val hasCompletedOnce: Boolean = false,
+    val isResyncingFoods: Boolean = false,
 ) : UiState {
+
+    /** 음식 시트와 추가 입력 줄을 닫을 수 있는지. 보내는 중에는 닫지 않지만, 보내지 못해 다시 받는 중에는 닫을 수 있습니다. */
+    val canCloseFoodInput: Boolean
+        get() = !isSavingFoods || isResyncingFoods
+
+
+    /**
+     * 컷신 받기 카드를 그릴지. 받을 수 있고 계산이 끝난 것을 본 식사에만 보입니다.
+     * 그 뒤 음식을 고쳐 다시 계산하는 동안에는 카드 자리를 그대로 두고 버튼만 잠급니다([canClaimCutscene]).
+     */
+    val showsClaimCutscene: Boolean
+        get() = isCutsceneOffered && hasCompletedOnce
+
+    /** 컷신 받기 버튼을 누를 수 있는지. 버튼 모양과 ViewModel 검사가 같은 값을 씁니다. */
+    val canClaimCutscene: Boolean
+        get() = showsClaimCutscene && meal?.status == MealAnalysisStatus.COMPLETED &&
+            !isClaimingCutscene && !isSavingFoods && !isCalculating
+
+    /** 식사를 지울 수 있는지. 컷신을 받는 중에는 지우지 않습니다(지운 뒤의 뒤로 가기가 재생 화면을 대신 닫는다). */
+    val canDelete: Boolean
+        get() = meal != null && !isClaimingCutscene
 
     /** 음식 목록을 고칠 수 있는지. 계산 중이거나 다른 변경을 보내는 중이면 고칠 수 없습니다. */
     val canEditFoods: Boolean
-        get() = meal != null && !isCalculating && !isSavingFoods
+        // 컷신을 받는 중에는 고치지 않는다. 늦게 끝난 계산이 재생 화면을 대신 닫을 수 있다.
+        get() = meal != null && !isCalculating && !isSavingFoods && !isClaimingCutscene
 
     /** 음식을 더 추가할 수 있는지. */
     val canAddFood: Boolean

@@ -152,4 +152,8 @@
     <string name="history_food_sheet_cancel">취소</string>
     <string name="history_food_sheet_save">저장하기</string>
     <string name="history_food_sheet_icon_description">음식 아이콘 %1$s</string>
+    <string name="history_detail_v2_cutscene_waiting">이 식사의 냐미 이야기가 기다리고 있어요.</string>
+    <string name="history_detail_v2_cutscene_watch">이야기 보기</string>
+    <string name="history_detail_v2_cutscene_claiming">이야기를 불러오는 중</string>
+    <string name="history_detail_v2_cutscene_update_app">이야기는 도감에 담겼어요. 앱을 업데이트하면 볼 수 있어요.</string>
 </resources>
