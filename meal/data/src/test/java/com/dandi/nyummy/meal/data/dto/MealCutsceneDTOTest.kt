@@ -18,10 +18,10 @@ class MealCutsceneDTOTest {
     }
 
     @Test
-    fun `2단계 필드가 더해져도 id만 읽는다`() {
+    fun `도감 필드까지 읽고 빠진 값은 기본값을 쓴다`() {
         val dto = json.decodeFromString<MealCutsceneDTO>("""{"cutsceneId":13,"bundleId":"MORNING","isFirst":true}""")
 
-        assertEquals(MealCutsceneResultVO(cutsceneId = 13), dto.toVO())
+        assertEquals(MealCutsceneResultVO(cutsceneId = 13, bundleId = "MORNING", isFirst = true), dto.toVO())
     }
 
     @Test

@@ -22,11 +22,14 @@ import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
 
 /**
  * 모은 컷신 다시 보기. 컷신을 처음부터 화면 가득 재생하고 끝나면 마지막 그림에 머문다(재생기가 그렇게 멈춘다).
- * 버튼은 왼쪽 위 닫기 X 하나뿐이고, 누르면 상세 시트가 열린 도감으로 돌아간다. 횟수 제한은 없다.
+ * 버튼은 왼쪽 위 닫기 X 하나뿐이고, 누르면 연 곳(상세 시트가 열린 도감, 기록 탭, 식사 상세, 그 위의 획득 화면)으로 돌아간다.
+ * 횟수 제한은 없다.
+ * [closesAtEnd]면 끝나는 대로 스스로 닫는다(받은 컷신을 처음 보여 줄 때). X로 건너뛸 수 있다.
  */
 @Composable
 fun CollectionReplayPage(
     cutsceneId: Int,
+    closesAtEnd: Boolean = false,
     viewModel: CollectionReplayViewModel = hiltViewModel(),
 ) {
     // 뒤로 가기도 X와 같은 닫기를 거친다.
@@ -37,7 +40,13 @@ fun CollectionReplayPage(
             .fillMaxSize()
             .background(NyummyTheme.colors.bg.sceneCutscenePaper),
     ) {
-        if (spec != null) CutscenePlayer(spec = spec, modifier = Modifier.fillMaxSize())
+        if (spec != null) {
+            CutscenePlayer(
+                spec = spec,
+                modifier = Modifier.fillMaxSize(),
+                onFinished = { if (closesAtEnd) viewModel.close() },
+            )
+        }
         NyummyIconButton(
             icon = CommonR.drawable.nyummy_ic_x,
             contentDescription = stringResource(R.string.collection_close),

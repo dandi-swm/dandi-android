@@ -219,7 +219,12 @@ val appRoutes: List<AppRoute> = listOf(
                 GenericNavKey(CollectionReplayPage.PATH, args),
             )
         },
-        render = { args -> CollectionReplayScreenPage(cutsceneId = args[CollectionReplayPage.ARG_CUTSCENE_ID]?.toIntOrNull() ?: 0) },
+        render = { args ->
+            CollectionReplayScreenPage(
+                cutsceneId = args[CollectionReplayPage.ARG_CUTSCENE_ID]?.toIntOrNull() ?: 0,
+                closesAtEnd = args[CollectionReplayPage.ARG_CLOSES_AT_END].toBoolean(),
+            )
+        },
     ),
     AppRoute(
         // 새 컷신 획득. 식사 연출을 마친 뒤 처음 얻은 컷신이면 식사 기록 화면 대신 뜬다. 짙은 무대라 시스템 바 글자를 밝게 한다.

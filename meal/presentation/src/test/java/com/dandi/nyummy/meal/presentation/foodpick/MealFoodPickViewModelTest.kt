@@ -1,17 +1,27 @@
 package com.dandi.nyummy.meal.presentation.foodpick
 
+import com.dandi.nyummy.meal.presentation.cutsceneCollectionFeatureOf
+import com.dandi.nyummy.collection.domain.CollectionAcquiredPage
+import com.dandi.nyummy.collection.domain.RecordingCutsceneCollectionRepository
+import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
+import com.dandi.nyummy.collection.entity.CutsceneBundle
+import com.dandi.nyummy.collection.domain.CollectionReplayPage
+import com.dandi.nyummy.common.domain.analytics.AnalyticsEvent
 import com.dandi.nyummy.common.domain.error.HttpResponseException
 import com.dandi.nyummy.common.domain.error.HttpResponseStatus
 import com.dandi.nyummy.history.domain.HistoryPage
+import com.dandi.nyummy.meal.domain.ClaimMealCutsceneUseCase
 import com.dandi.nyummy.meal.domain.GetFoundFoodsUseCase
 import com.dandi.nyummy.meal.domain.MealErrorType
 import com.dandi.nyummy.meal.domain.SubmitMealFoodsUseCase
 import com.dandi.nyummy.meal.entity.FoundFoodVO
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.meal.entity.MealFoodConfirmVO
 import com.dandi.nyummy.meal.presentation.FakeMealFoodRepository
 import com.dandi.nyummy.meal.presentation.FakeResourceHelper
 import com.dandi.nyummy.meal.presentation.FakeTTIHelper
 import com.dandi.nyummy.meal.presentation.RecordingMessageHelper
+import com.dandi.nyummy.meal.presentation.RecordingAnalyticsHelper
 import com.dandi.nyummy.meal.presentation.RecordingNavigationHelper
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +46,11 @@ class MealFoodPickViewModelTest {
     private val repository = FakeMealFoodRepository()
     private val navigationHelper = RecordingNavigationHelper()
     private val messageHelper = RecordingMessageHelper()
+    private val analyticsHelper = RecordingAnalyticsHelper()
+
+    /** 처음 얻은 컷신을 알린 id만 기록한다. */
+    private val acquiredCutscenes = RecordingCutsceneCollectionRepository()
+
     private val foods = listOf(FoundFoodVO(11, "밥"), FoundFoodVO(12, "된장찌개"), FoundFoodVO(13, "배추김치"))
 
     @Before
@@ -106,7 +121,7 @@ class MealFoodPickViewModelTest {
     }
 
     @Test
-    fun `가져가면 체크한 음식만 보내고 연출 없이 기록 탭으로 간다`() = runTest(testDispatcher) {
+    fun `가져가면 체크한 음식만 보내고 컷신을 받아 기록 탭 위에서 재생한다`() = runTest(testDispatcher) {
         val viewModel = enter()
         viewModel.onIntent(MealFoodPickIntent.ToggleFood(3))
 
@@ -114,7 +129,85 @@ class MealFoodPickViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(MEAL_ID to foods.take(2)), repository.submitted)
+        assertEquals(listOf(MEAL_ID), repository.claimed)
+        assertEquals(BACK_TO_HISTORY + PLAY, navigationHelper.calls)
+        assertEquals(CollectionReplayPage(1, closesAtEnd = true), navigationHelper.pages.last())
+        assertEquals(
+            listOf("history" to "success"),
+            analyticsHelper.events.filterIsInstance<AnalyticsEvent.CutsceneClaim>().map { it.params["source"] to it.params["result"] },
+        )
+    }
+
+    @Test
+    fun `컷신을 받지 못하면 안내 없이 기록 탭으로만 간다`() = runTest(testDispatcher) {
+        repository.claimErrors += listOf(IOException(), IOException())
+        val viewModel = enter()
+
+        viewModel.onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertEquals(2, repository.claimed.size)
         assertEquals(BACK_TO_HISTORY, navigationHelper.calls)
+        assertTrue(messageHelper.snackBars.isEmpty())
+    }
+
+    @Test
+    fun `처음 얻은 컷신이면 빨간 점을 켜고 기록 탭 위에 새 컷신 획득 화면을 띄운다`() = runTest(testDispatcher) {
+        repository.claimCutscene = MealCutsceneResultVO(
+            cutsceneId = 19,
+            bundleId = "MORNING",
+            isFirst = true,
+            isBundleCompleted = true,
+            bundleCollectedCount = 12,
+            bundleTotalCount = 12,
+        )
+        val viewModel = enter()
+
+        viewModel.onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(19), acquiredCutscenes.ids)
+        // 획득 화면을 재생 화면 아래에 두어, 재생이 끝나면 획득 화면이 보인다.
+        assertEquals(BACK_TO_HISTORY + "to:${CollectionAcquiredPage.PATH}" + PLAY, navigationHelper.calls)
+        assertEquals(CollectionReplayPage(19, closesAtEnd = true), navigationHelper.pages.last())
+        assertEquals(
+            CollectionAcquiredPage(
+                19,
+                CutsceneBundle.MORNING,
+                bundleCollectedCount = 12,
+                bundleTotalCount = 12,
+                isBundleCompleted = true,
+                returnsToPrevious = true,
+            ),
+            navigationHelper.pages[navigationHelper.pages.size - 2],
+        )
+        assertEquals(listOf("cutscene_claim", "cutscene_acquired"), analyticsHelper.events.map { it.name })
+    }
+
+    @Test
+    fun `앱이 모르는 컷신이면 빨간 점만 켜고 획득 화면은 띄우지 않는다`() = runTest(testDispatcher) {
+        repository.claimCutscene = MealCutsceneResultVO(cutsceneId = 60, bundleId = "SEASON", isFirst = true)
+        val viewModel = enter()
+
+        viewModel.onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(60), acquiredCutscenes.ids)
+        assertEquals(BACK_TO_HISTORY, navigationHelper.calls)
+    }
+
+    @Test
+    fun `이미 얻은 컷신은 재생만 하고 쓸 수 없는 컷신이면 재생도 없으며 둘 다 빨간 점과 획득 화면이 없다`() = runTest(testDispatcher) {
+        repository.claimCutscene = MealCutsceneResultVO(cutsceneId = 19, isFirst = false)
+        enter().onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+        repository.claimCutscene = null
+        enter().onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertTrue(acquiredCutscenes.ids.isEmpty())
+        assertEquals(BACK_TO_HISTORY + PLAY + BACK_TO_HISTORY, navigationHelper.calls)
+        assertTrue(analyticsHelper.events.none { it.name == "cutscene_acquired" })
     }
 
     @Test
@@ -156,7 +249,7 @@ class MealFoodPickViewModelTest {
         viewModel.onIntent(MealFoodPickIntent.ClickSubmit)
         advanceUntilIdle()
 
-        assertEquals(BACK_TO_HISTORY, navigationHelper.calls)
+        assertEquals(BACK_TO_HISTORY + PLAY, navigationHelper.calls)
     }
 
     @Test
@@ -191,7 +284,7 @@ class MealFoodPickViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, repository.submitted.size)
-        assertEquals(BACK_TO_HISTORY, navigationHelper.calls)
+        assertEquals(BACK_TO_HISTORY + PLAY, navigationHelper.calls)
     }
 
     @Test
@@ -206,10 +299,14 @@ class MealFoodPickViewModelTest {
         assertTrue(repository.submitted.isEmpty())
     }
 
-    private suspend fun kotlinx.coroutines.test.TestScope.enter(): MealFoodPickViewModel {
+    private suspend fun kotlinx.coroutines.test.TestScope.enter(collectionEnabled: Boolean = true): MealFoodPickViewModel {
         val viewModel = MealFoodPickViewModel(
             getFoundFoods = GetFoundFoodsUseCase(repository, FakeResourceHelper(), messageHelper, navigationHelper, FakeTTIHelper()),
             submitMealFoods = SubmitMealFoodsUseCase(repository, FakeResourceHelper(), messageHelper, navigationHelper, FakeTTIHelper()),
+            claimMealCutscene = ClaimMealCutsceneUseCase(repository, FakeResourceHelper(), messageHelper, navigationHelper, FakeTTIHelper()),
+            cutsceneCollectionFeature = cutsceneCollectionFeatureOf(collectionEnabled),
+            notifyCutsceneAcquired = NotifyCutsceneAcquiredUseCase(acquiredCutscenes),
+            analyticsHelper = analyticsHelper,
             navigationHelper = navigationHelper,
         )
         viewModel.onIntent(MealFoodPickIntent.Enter(MEAL_ID))
@@ -230,5 +327,6 @@ class MealFoodPickViewModelTest {
 
         /** 이 화면을 닫고 기록 탭을 여는 이동. 홈에서 링크로 들어왔어도 기록 탭에 닿는다. */
         val BACK_TO_HISTORY = listOf("back", "to:${HistoryPage.PATH}")
+        val PLAY = "to:${CollectionReplayPage.PATH}"
     }
 }

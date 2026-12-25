@@ -1190,14 +1190,3 @@ class MealRecordViewModelTest {
         )
     }
 }
-
-/** 남긴 분석 기록을 모아 둔다. */
-private class RecordingAnalyticsHelper : AnalyticsHelper {
-    val events = mutableListOf<AnalyticsEvent>()
-
-    override fun logScreenView(screenName: String) = Unit
-
-    override fun logEvent(event: AnalyticsEvent) {
-        events += event
-    }
-}

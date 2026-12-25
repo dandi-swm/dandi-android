@@ -1,5 +1,7 @@
 package com.dandi.nyummy.meal.presentation
 
+import com.dandi.nyummy.common.domain.analytics.AnalyticsEvent
+import com.dandi.nyummy.common.domain.analytics.AnalyticsHelper
 import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.domain.helper.MessageHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
@@ -28,10 +30,12 @@ import kotlinx.coroutines.flow.emptyFlow
 
 internal class RecordingNavigationHelper : NavigationHelper {
     val calls = mutableListOf<String>()
+    val pages = mutableListOf<Page>()
 
     override val navigationFlow: Flow<NavSignal> = emptyFlow()
     override fun navigateByRoute(route: NavRoute) = Unit
     override fun navigateTo(page: Page) {
+        pages += page
         calls += "to:${page.toRoute().path}"
     }
     override fun navigateToAppLink(link: String, asRoot: Boolean) = Unit
@@ -165,3 +169,14 @@ internal fun cutsceneCollectionFeatureOf(enabled: Boolean): CutsceneCollectionFe
                 if (key == RemoteConfigKey.CutsceneCollectionEnabled) enabled as T else key.defaultValue
         },
     )
+
+/** 남긴 분석 기록을 모아 둔다. */
+internal class RecordingAnalyticsHelper : AnalyticsHelper {
+    val events = mutableListOf<AnalyticsEvent>()
+
+    override fun logScreenView(screenName: String) = Unit
+
+    override fun logEvent(event: AnalyticsEvent) {
+        events += event
+    }
+}
