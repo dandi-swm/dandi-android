@@ -5,6 +5,8 @@ import com.dandi.nyummy.collection.domain.ClaimCutsceneBundleRewardUseCase
 import com.dandi.nyummy.collection.domain.GetCutsceneCollectionUseCase
 import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.collection.entity.CutsceneBundleRewardStatus
+import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
+import com.dandi.nyummy.collection.entity.CutsceneVO
 import com.dandi.nyummy.common.presentation.mvi.MviViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -20,6 +22,12 @@ class CollectionViewModel @Inject constructor(
     /** 링크로 받은 묶음은 처음 한 번만 고른다. 다시 보기에서 돌아올 때 사용자가 고른 칩을 덮지 않는다. */
     private var initialBundleApplied = false
 
+    /**
+     * 첫 조회가 오면 새 컷신이 있는 묶음을 골라 보여 준다([newestBundle]). 링크로 묶음을 정해 들어왔거나,
+     * 사용자가 칩을 골랐거나, 한 번 골랐으면 그 뒤의 조회(다시 보기에서 돌아옴, 새로 고침)는 보던 묶음을 바꾸지 않는다.
+     */
+    private var autoSelectPending = true
+
     /** 화면이 보일 때마다 다시 읽으므로 앞 조회는 취소한다. */
     private var loadJob: Job? = null
 
@@ -28,15 +36,22 @@ class CollectionViewModel @Inject constructor(
             is CollectionIntent.ScreenResumed -> {
                 if (!initialBundleApplied) {
                     initialBundleApplied = true
-                    intent.initialBundle?.let { dispatch(CollectionReducerEvent.BundleSelected(it)) }
+                    intent.initialBundle?.let {
+                        autoSelectPending = false
+                        dispatch(CollectionReducerEvent.BundleSelected(it))
+                    }
                 }
                 load()
             }
             CollectionIntent.Retry -> load()
-            is CollectionIntent.SelectBundle -> dispatch(CollectionReducerEvent.BundleSelected(intent.bundle))
+            is CollectionIntent.SelectBundle -> {
+                autoSelectPending = false
+                dispatch(CollectionReducerEvent.BundleSelected(intent.bundle))
+            }
             is CollectionIntent.ClickCutscene -> openCutscene(intent.cutsceneId)
             CollectionIntent.ClickCountPill -> dispatch(CollectionReducerEvent.SheetOpened(CollectionSheet.Overview))
             is CollectionIntent.ClickOverviewBundle -> {
+                autoSelectPending = false
                 dispatch(CollectionReducerEvent.SheetOpened(null))
                 dispatch(CollectionReducerEvent.BundleSelected(intent.bundle))
             }
@@ -78,7 +93,13 @@ class CollectionViewModel @Inject constructor(
         dispatch(CollectionReducerEvent.LoadStarted)
         loadJob = viewModelScope.launch {
             getCollection()
-                .onSuccess { dispatch(CollectionReducerEvent.Loaded(it)) }
+                .onSuccess { collection ->
+                    dispatch(CollectionReducerEvent.Loaded(collection))
+                    if (autoSelectPending) {
+                        autoSelectPending = false
+                        collection.newestBundle()?.let { dispatch(CollectionReducerEvent.BundleSelected(it)) }
+                    }
+                }
                 .onFailure { dispatch(CollectionReducerEvent.LoadFailed) }
         }
     }
@@ -99,4 +120,20 @@ class CollectionViewModel @Inject constructor(
                 .onFailure { dispatch(CollectionReducerEvent.ClaimFailed) }
         }
     }
+}
+
+/**
+ * 가장 최근에 만난 새 컷신(상세를 열지 않은 컷신 중 처음 만난 때가 가장 늦은 것)의 묶음. 같은 때면 묶음 순서가 앞선 쪽이다.
+ * 새 컷신이 없으면 null이고, 화면은 기본 묶음(평소)을 그대로 둔다.
+ */
+internal fun CutsceneCollectionVO.newestBundle(): CutsceneBundle? {
+    val order = bundles.associate { it.bundle to it.displayOrder }
+    return cutscenes
+        .filter { it.isNew }
+        .sortedWith(
+            compareByDescending<CutsceneVO> { it.firstMetAt?.toInstant() }
+                .thenBy { order[it.bundle] ?: Int.MAX_VALUE },
+        )
+        .firstOrNull()
+        ?.bundle
 }
