@@ -97,7 +97,7 @@ data class MealFoodsStatusDTO(
 /**
  * 음식 목록 보내기 응답 안의 컷신 결과. CONFIRMING 식사의 첫 접수에만 오고, 그 밖에는 null이라 컷신이 없다(튜토리얼 식사는 204라 주지 않는다).
  *
- * @property cutsceneId 재생할 컷신의 숫자 id. 숫자가 아니면(문자열 id를 주던 서버) 쓰지 않는다
+ * @property cutsceneId 재생할 컷신의 숫자 id. 숫자가 아니면 쓰지 않는다
  */
 @Serializable
 data class MealCutsceneDTO(

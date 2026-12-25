@@ -605,7 +605,7 @@ private val MealRecordUIState.analyticsStage: String
 private const val MIN_WAIT_MILLIS = 3_000L
 
 /**
- * 튜토리얼 식사 뒤에 트는 컷신. 서버는 튜토리얼에서 컷신을 고르지 않고(204) 도감에도 넣지 않으므로,
+ * 튜토리얼 식사 뒤에 트는 컷신. 서버는 튜토리얼 응답(204)에 컷신을 주지 않으므로,
  * 무작위로 고르지 않고 늘 기본 편(id 1, 기본 띠욧)을 튼다.
  */
 private val TutorialCutscene = MealCutscene.Tiyot

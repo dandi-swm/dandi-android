@@ -24,7 +24,7 @@ sealed interface SubmitMealFoodsResult {
 /**
  * 사용자가 고른 음식 목록을 보내 영양 계산을 시작시킨다.
  *
- * 고르는 사이 5분이 지나 서버가 계산을 시작했거나 식사가 지워졌으면 그 사실을 안내하고 [SubmitMealFoodsResult.CLOSED]를 돌려준다.
+ * 고르는 사이 5분이 지나 서버가 계산을 시작했거나 식사가 지워졌으면 그 사실을 안내하고 [SubmitMealFoodsResult.Closed]를 돌려준다.
  * 그 밖의 실패는 "다시 시도" 안내 후 [Result.failure]를 돌려주므로 화면은 그대로 머문다.
  */
 class SubmitMealFoodsUseCase @Inject constructor(
