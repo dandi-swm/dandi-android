@@ -19,6 +19,7 @@ import com.dandi.nyummy.common.domain.message.MessageEffect
 import com.dandi.nyummy.common.domain.navigation.NavRoute
 import com.dandi.nyummy.common.domain.navigation.NavSignal
 import com.dandi.nyummy.common.domain.navigation.Page
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
 import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigHelper
 import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigKey
 import com.dandi.nyummy.common.entity.remoteconfig.VersionCheckVO
@@ -50,6 +51,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -547,6 +549,62 @@ class GetIntroUseCaseTest {
         assertEquals(listOf<Page>(HomePage), navigationHelper.rootPages)
     }
 
+    @Test
+    fun `인트로는 원격 구성을 받은 뒤 도감 스위치를 정하고 다음 화면을 연다`() = runBlocking {
+        val remoteConfig = SyncedFlagRemoteConfigHelper(versionCheck(minimumVersionCode = 3), fetched = true)
+        val feature = CutsceneCollectionFeature(remoteConfig)
+        val useCase = buildUseCase(
+            repository = FakeIntroRepository(hasRefreshToken = true),
+            remoteConfigHelper = remoteConfig,
+            deviceHelper = FakeDeviceHelper(appVersionCode = 5),
+            cutsceneCollectionFeature = feature,
+        )
+        // 인트로가 그려지는 동안 라우트 표가 읽어도 정해지지 않는다.
+        assertFalse(feature.isEnabledIfDecided)
+
+        useCase()
+
+        assertTrue(remoteConfig.flagReadAfterSync)
+        assertTrue(feature.isEnabledIfDecided)
+        assertEquals(listOf<Page>(HomePage), navigationHelper.rootPages)
+    }
+
+    @Test
+    fun `원격 구성을 받지 못하면 앞서 받아 둔 값으로 정한다`() = runBlocking {
+        // 받기에 실패해 받아 둔 값(꺼짐)만 있다.
+        val remoteConfig = SyncedFlagRemoteConfigHelper(versionCheck(minimumVersionCode = 3), fetched = false)
+        val feature = CutsceneCollectionFeature(remoteConfig)
+        val useCase = buildUseCase(
+            repository = FakeIntroRepository(hasRefreshToken = true),
+            remoteConfigHelper = remoteConfig,
+            deviceHelper = FakeDeviceHelper(appVersionCode = 5),
+            cutsceneCollectionFeature = feature,
+        )
+
+        useCase()
+
+        assertFalse(feature.isEnabledIfDecided)
+        assertEquals(listOf<Page>(HomePage), navigationHelper.rootPages)
+    }
+
+    @Test
+    fun `링크나 되살리기로 이미 정했으면 인트로가 받은 값으로 바꾸지 않는다`() = runBlocking {
+        val remoteConfig = SyncedFlagRemoteConfigHelper(versionCheck(minimumVersionCode = 3), fetched = true)
+        val feature = CutsceneCollectionFeature(remoteConfig)
+        // 화면이 뜰 때 받기 전 값(꺼짐)으로 정했다.
+        feature.decide()
+        val useCase = buildUseCase(
+            repository = FakeIntroRepository(hasRefreshToken = true),
+            remoteConfigHelper = remoteConfig,
+            deviceHelper = FakeDeviceHelper(appVersionCode = 5),
+            cutsceneCollectionFeature = feature,
+        )
+
+        useCase()
+
+        assertFalse(feature.isEnabled)
+    }
+
     private fun versionCheck(
         minimumVersionCode: Long,
         latestVersionUpdateLink: String = "",
@@ -562,6 +620,7 @@ class GetIntroUseCaseTest {
         remoteConfigHelper: RemoteConfigHelper,
         deviceHelper: DeviceHelper,
         permissionHelper: PermissionHelper = FakePermissionHelper(granted = true),
+        cutsceneCollectionFeature: CutsceneCollectionFeature? = null,
     ): GetIntroUseCase = GetIntroUseCase(
         repository = repository,
         remoteConfigHelper = remoteConfigHelper,
@@ -579,7 +638,33 @@ class GetIntroUseCaseTest {
         messageHelper = messageHelper,
         navigationHelper = navigationHelper,
         ttiHelper = ttiHelper,
+        cutsceneCollectionFeature = cutsceneCollectionFeature,
     )
+
+    /**
+     * 도감 스위치가 콘솔에서 켜진 원격 구성. [fetched]면 sync() 뒤에 켜짐을 돌려주고, 아니면 받기에 실패해 늘 꺼짐(받아 둔 값)이다.
+     */
+    private class SyncedFlagRemoteConfigHelper(
+        private val version: VersionCheckVO,
+        private val fetched: Boolean,
+    ) : RemoteConfigHelper {
+        private var synced = false
+        var flagReadAfterSync = false
+            private set
+
+        override suspend fun sync() {
+            synced = fetched
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        override fun <T> get(key: RemoteConfigKey<T>): T {
+            if (key != RemoteConfigKey.CutsceneCollectionEnabled) return key.defaultValue
+            flagReadAfterSync = synced
+            return synced as T
+        }
+
+        override fun getVersionCheck(): VersionCheckVO = version
+    }
 
     private class FakeIntroRepository(
         private val hasRefreshToken: Boolean,
