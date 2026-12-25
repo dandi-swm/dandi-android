@@ -1,5 +1,7 @@
 package com.dandi.nyummy.main.presentation.navigation
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.view.WindowCompat
 import androidx.navigation3.runtime.NavKey
@@ -30,6 +33,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import com.dandi.nyummy.common.domain.message.MessageEffect
 import com.dandi.nyummy.common.domain.message.canShowDialogOver
 import com.dandi.nyummy.common.domain.navigation.Page
+import com.dandi.nyummy.common.presentation.R as CommonR
 import com.dandi.nyummy.common.presentation.coachmark.CoachMarkHost
 import com.dandi.nyummy.common.presentation.coachmark.CoachMarkLayer
 import com.dandi.nyummy.common.presentation.coachmark.LocalCoachMarkHost
@@ -38,7 +42,12 @@ import com.dandi.nyummy.common.presentation.coachmark.coachMarkTarget
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyBottomNav
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyDialog
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyDialogType
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummyBottomNavItem
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyMainTabs
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummyMyRoomMainTabs
+import com.dandi.nyummy.room.domain.MyRoomPage
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyMealRecordAction
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummySnackbarHost
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyToastHost
@@ -51,7 +60,11 @@ import com.dandi.nyummy.common.presentation.helper.LocalNavigationHelper
 import com.dandi.nyummy.history.domain.HistoryPage
 import com.dandi.nyummy.home.domain.HomePage
 import com.dandi.nyummy.meal.domain.MealRecordPage
-import com.dandi.nyummy.room.domain.MyRoomPage
+import com.dandi.nyummy.collection.domain.CollectionPage
+import com.dandi.nyummy.collection.presentation.CollectionBadgeViewModel
+import com.dandi.nyummy.collection.presentation.component.LocalCutsceneSpecs
+import com.dandi.nyummy.meal.presentation.component.ceremony.mealCutsceneSpecOf
+import kotlinx.collections.immutable.persistentSetOf
 import com.dandi.nyummy.shop.domain.ShopPage
 import kotlinx.coroutines.flow.Flow
 
@@ -76,11 +89,24 @@ fun RootComposable(
     }
 
     val backStack = rememberNavBackStack(*startStack.toTypedArray())
+    // 되살린 백스택에 지금 라우트 표에 없는 화면(켰다가 끈 도감)이 있으면 빼고, 비면 홈을 둔다. 처음 그릴 때 한 번만 본다.
+    remember(backStack) { backStack.keepRegisteredRoutes() }
     val navigationHelper = LocalNavigationHelper.current
     val currentKey = backStack.lastOrNull() as? GenericNavKey
     val currentRoute = currentKey?.let { appRouteByPath[it.path] }
     SystemBarIconsEffect(lightIcons = currentRoute?.usesLightSystemBarIcons == true)
     val currentTabIndex = mainTabIndexOf(currentKey?.path)
+    // 하단 탭 컬렉션의 빨간 점. 로그인 뒤 홈에 들어올 때마다 도감을 조용히 다시 읽어 맞추고,
+    // 로그아웃, 탈퇴, 세션 만료로 로그인 화면에 오면 앞 계정의 점과 기억한 열람, 받기를 비운다.
+    val collectionBadge: CollectionBadgeViewModel = hiltViewModel()
+    val hasNewCutscene by collectionBadge.hasNew.collectAsStateWithLifecycle()
+    LaunchedEffect(currentKey?.path) {
+        when (collectionBadgeActionOn(currentKey?.path, AppFeatures.cutsceneCollectionEnabled)) {
+            CollectionBadgeAction.Refresh -> collectionBadge.refresh()
+            CollectionBadgeAction.Clear -> collectionBadge.clear()
+            null -> Unit
+        }
+    }
     val latestOnScreenShown by rememberUpdatedState(onScreenShown)
     // 경로는 라우트 패턴이라 식사 id 같은 값이 들어가지 않는다.
     LaunchedEffect(currentKey?.path) {
@@ -191,12 +217,14 @@ fun RootComposable(
                     if (showsBottomBar) {
                         // 내비가 시스템 내비게이션 바 영역까지 흰 바탕을 이어 그린다.
                         NyummyBottomNav(
-                            items = NyummyMainTabs,
+                            items = mainTabs.items,
                             selectedIndex = currentTabIndex,
                             onSelect = onSelectTab,
                             centerAction = NyummyMealRecordAction,
                             centerActionIndex = MealRecordActionIndex,
                             onCenterActionClick = onMealRecordClick,
+                            dotIndices = if (hasNewCutscene) mainTabs.dotIndices else persistentSetOf(),
+                            // 도감 스위치가 꺼져 마이룸이 탭에 있으면 튜토리얼이 그 탭을 가리킨다(켜졌으면 홈의 마이룸 버튼).
                             tabModifier = { index ->
                                 if (mainTabPages[index] == MyRoomPage) {
                                     Modifier.coachMarkTarget(MainCoachMarkKeys.MyRoomTab) { onSelectTab(index) }
@@ -204,12 +232,17 @@ fun RootComposable(
                                     Modifier
                                 }
                             },
+                            dotStateDescription = stringResource(CommonR.string.nyummy_new_story),
                             centerActionModifier = Modifier.coachMarkTarget(MainCoachMarkKeys.MealRecord, onMealRecordClick),
                         )
                     }
                 }
             ) { innerPadding ->
-                CompositionLocalProvider(LocalBottomBarVisibility provides bottomBarVisibility) {
+                // 도감은 컷신 그림과 재생 정의를 식사 모듈에서 빌려 쓴다. 두 모듈은 서로 모르고 여기서 잇는다.
+                CompositionLocalProvider(
+                    LocalBottomBarVisibility provides bottomBarVisibility,
+                    LocalCutsceneSpecs provides ::mealCutsceneSpecOf,
+                ) {
                     AppNavHost(
                         backStack = backStack,
                         modifier = if (currentRoute?.drawsBehindBottomBar == true) Modifier else Modifier.padding(innerPadding),
@@ -222,12 +255,32 @@ fun RootComposable(
 }
 
 /**
- * 하단 내비 탭 순서대로 이동할 화면. [NyummyMainTabs]의 순서(홈, 마이룸, 기록, 상점)와 같다.
- * 마이룸 탭은 하단 내비 없는 마이룸 화면으로 가는 지름길이라 탭 루트가 아니다(뒤로 가면 보던 탭으로 돌아온다).
+ * 하단 탭 구성. [items]와 [pages]는 같은 순서다.
+ *
+ * @property dotIndices 새 컷신이 있을 때 빨간 점을 다는 탭
  */
-internal val mainTabPages: List<Page> = listOf(HomePage, MyRoomPage, HistoryPage, ShopPage)
+internal data class MainTabSet(
+    val items: ImmutableList<NyummyBottomNavItem>,
+    val pages: List<Page>,
+) {
+    val dotIndices: ImmutableSet<Int> = pages.indexOf(CollectionPage).takeIf { it >= 0 }?.let { persistentSetOf(it) } ?: persistentSetOf()
+}
 
-/** 가운데 식사 기록 버튼 앞에 올 탭 수. 탭 네 개 가운데(마이룸과 기록 사이)에 둔다. */
+/** 도감 스위치가 켜졌을 때의 탭(홈, 컬렉션, 기록, 상점). 마이룸은 탭에서 빠지고 홈 화면의 마이룸 버튼으로 간다. */
+internal val CollectionMainTabs = MainTabSet(NyummyMainTabs, listOf(HomePage, CollectionPage, HistoryPage, ShopPage))
+
+/** 도감 스위치가 꺼졌을 때의 탭(홈, 마이룸, 기록, 상점). 지금 출시된 앱과 같다. */
+internal val MyRoomMainTabs = MainTabSet(NyummyMyRoomMainTabs, listOf(HomePage, MyRoomPage, HistoryPage, ShopPage))
+
+/** 지금 하단 탭. 정한 도감 스위치([AppFeatures])로 고르고, 정한 뒤에는 앱이 살아 있는 동안 바뀌지 않는다. 하단 탭은 인트로 뒤에만 보인다. */
+internal val mainTabs: MainTabSet
+    get() = if (AppFeatures.cutsceneCollectionEnabled) CollectionMainTabs else MyRoomMainTabs
+
+/** 하단 내비 탭 순서대로 이동할 화면. */
+internal val mainTabPages: List<Page>
+    get() = mainTabs.pages
+
+/** 가운데 식사 기록 버튼 앞에 올 탭 수. 탭 네 개 가운데(컬렉션과 기록 사이)에 둔다. */
 internal const val MealRecordActionIndex = 2
 
 /** [path] 화면이 [mainTabPages]에서 몇 번째인지. 탭 화면이 아니면 -1이다. */

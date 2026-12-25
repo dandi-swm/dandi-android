@@ -288,12 +288,16 @@ fun handleResetTo(route: NavRoute, backStack: NavBackStack<NavKey>) {
  * 같은 탭이 둘 생기면 하단 탭 선택과 뒤로 가기가 어긋나기 때문이다.
  *
  * - 인자 없이 오면(하단 탭 누름) 이미 있는 그 탭 엔트리를 인자째 맨 위로 올린다. 화면 상태가 그대로 남는다.
+ *   도감의 링크 묶음 인자도 그대로 두고, 한 번만 쓰는 일은 ViewModel이 한다(받는 중이던 보상 화면이 사라지지 않게).
  * - 인자와 함께 오면(알림 링크 등) 같은 탭 엔트리를 지우고 새 인자로 맨 위에 올린다.
  *   키가 바뀌므로 새 엔트리가 되어 화면이 새 인자로 다시 그려진다.
  */
 internal fun MutableList<NavKey>.bringTabToFront(key: GenericNavKey) {
     val isSameTab = { entry: NavKey -> (entry as? GenericNavKey)?.path == key.path }
-    val target = if (key.args.isEmpty()) lastOrNull(isSameTab) ?: key else key
+    // 이미 보고 있는 탭을 다시 누르면 화면을 새로 만들지 않는다(링크 인자가 달린 엔트리여도 그대로 둔다).
+    if (key.args.isEmpty() && lastOrNull()?.let(isSameTab) == true && count(isSameTab) == 1) return
+    val reusable = lastOrNull(isSameTab)
+    val target = if (key.args.isEmpty()) reusable ?: key else key
     // 맨 위가 이미 그 엔트리여도, 앞쪽에 같은 탭이 남아 있으면 정리한다.
     if (lastOrNull() == target && count(isSameTab) == 1) return
     removeAll(isSameTab)

@@ -3,6 +3,8 @@ package com.dandi.nyummy.common.presentation.designsystem.component
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -29,12 +31,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +53,8 @@ import com.dandi.nyummy.common.presentation.designsystem.foundation.rememberNyum
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
 import com.dandi.nyummy.common.presentation.designsystem.theme.nyummyShadow
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.persistentListOf
 
 /** 상단 바 제목 자리. */
@@ -172,6 +178,8 @@ data class NyummyBottomNavAction(
  * @param centerActionIndex 가운데 버튼 앞에 올 탭 수. 탭 번호([selectedIndex], [onSelect])는 가운데 버튼을 빼고 센다.
  * @param tabModifier 탭마다 덧붙일 Modifier(코치마크 대상 등록 등). 탭 번호를 받는다.
  * @param centerActionModifier 가운데 버튼에 덧붙일 Modifier(코치마크 대상 등록 등).
+ * @param dotIndices 아이콘 오른쪽 위에 빨간 점(우편함 버튼과 같은 9)을 달 탭 번호(컬렉션의 새 컷신 등).
+ * @param dotStateDescription 빨간 점이 있는 탭을 화면 읽기가 읽는 상태(예: "새 이야기").
  */
 @Composable
 fun NyummyBottomNav(
@@ -184,13 +192,18 @@ fun NyummyBottomNav(
     onCenterActionClick: () -> Unit = {},
     tabModifier: @Composable (Int) -> Modifier = { Modifier },
     centerActionModifier: Modifier = Modifier,
+    dotIndices: ImmutableSet<Int> = persistentSetOf(),
+    dotStateDescription: String? = null,
 ) {
     val shape = RoundedCornerShape(topStart = NyummyTheme.radius.ml, topEnd = NyummyTheme.radius.ml)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .nyummyShadow(shape, NyummyComponentShadows.BottomNav)
-            .background(NyummyTheme.colors.bg.surface, shape),
+            .background(NyummyTheme.colors.bg.surface, shape)
+            // 화면이 하단 탭 뒤까지 그려질 때(도감) 탭 사이 빈자리의 누름과 끌기가 뒤 화면으로 새지 않게 받아 둔다.
+            // 누름을 받는 노드가 있으면 겹친 아래 형제는 누름 판정에서 빠진다(Material Surface와 같은 방법).
+            .pointerInput(Unit) {},
     ) {
         Row(
             modifier = Modifier
@@ -213,6 +226,8 @@ fun NyummyBottomNav(
                 BottomNavTab(
                     item = item,
                     selected = index == selectedIndex,
+                    showsDot = index in dotIndices,
+                    dotStateDescription = dotStateDescription,
                     onClick = { onSelect(index) },
                     modifier = Modifier.weight(1f).then(tabModifier(index)),
                 )
@@ -273,6 +288,8 @@ private fun BottomNavTab(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showsDot: Boolean = false,
+    dotStateDescription: String? = null,
 ) {
     val color = if (selected) NyummyTheme.colors.nav.iconOn else NyummyTheme.colors.nav.iconOff
     Column(
@@ -284,16 +301,30 @@ private fun BottomNavTab(
                 indication = null,
                 role = Role.Tab,
                 onClick = onClick,
-            ),
+            )
+            .semantics { if (showsDot && dotStateDescription != null) stateDescription = dotStateDescription },
         verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s4, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            painter = painterResource(item.icon),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(NyummyTheme.size.iconL),
-        )
+        Box {
+            Icon(
+                painter = painterResource(item.icon),
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(NyummyTheme.size.iconL),
+            )
+            if (showsDot) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = NyummyComponentDimens.UnreadDotSize / 3)
+                        .size(NyummyComponentDimens.UnreadDotSize)
+                        .background(NyummyTheme.colors.bg.surface, CircleShape)
+                        .padding(NyummyTheme.borderWidth.hairline)
+                        .background(NyummyTheme.colors.content.danger, CircleShape),
+                )
+            }
+        }
         NyummyText(text = stringResource(item.label), style = NyummyTheme.typography.labelS, color = color, maxLines = 1)
     }
 }
@@ -419,10 +450,21 @@ fun NyummyStepIndicator(
 }
 
 /**
- * 냐미 하단 내비 탭(홈, 마이룸, 기록, 상점 순서). 마이룸과 상점은 기능이 켜졌을 때만 앱이 골라 보여 준다.
+ * 냐미 하단 내비 탭(홈, 도감, 기록, 상점 순서). 마이룸은 탭이 아니라 홈의 마이룸 버튼으로 연다.
  * 가운데 식사 기록 버튼([NyummyMealRecordAction])은 기록 탭 앞에 둔다.
  */
 val NyummyMainTabs: ImmutableList<NyummyBottomNavItem> = persistentListOf(
+    NyummyBottomNavItem(label = R.string.nyummy_nav_home, icon = R.drawable.nyummy_nav_home),
+    NyummyBottomNavItem(label = R.string.nyummy_nav_collection, icon = R.drawable.nyummy_nav_collection),
+    NyummyBottomNavItem(label = R.string.nyummy_nav_record, icon = R.drawable.nyummy_nav_record),
+    NyummyBottomNavItem(label = R.string.nyummy_nav_shop, icon = R.drawable.nyummy_nav_shop),
+)
+
+/**
+ * 도감 스위치가 꺼졌을 때의 하단 내비 탭(홈, 마이룸, 기록, 상점 순서). 지금 출시된 앱과 같다.
+ * 스위치를 없앨 때 함께 지운다.
+ */
+val NyummyMyRoomMainTabs: ImmutableList<NyummyBottomNavItem> = persistentListOf(
     NyummyBottomNavItem(label = R.string.nyummy_nav_home, icon = R.drawable.nyummy_nav_home),
     NyummyBottomNavItem(label = R.string.nyummy_nav_my_room, icon = R.drawable.nyummy_nav_my_room),
     NyummyBottomNavItem(label = R.string.nyummy_nav_record, icon = R.drawable.nyummy_nav_record),

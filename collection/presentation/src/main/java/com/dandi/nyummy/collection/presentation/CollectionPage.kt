@@ -154,6 +154,8 @@ internal fun CollectionScreen(
                 cutscene = cutscene,
                 onReplay = { onIntent(CollectionIntent.ClickReplay(cutscene.cutsceneId)) },
                 onDismiss = dismiss,
+                // 보상을 받는 중에는 다시 보기로 가지 않는다(ViewModel 검사와 같은 조건).
+                canReplay = uiState.claimingBundle == null,
             )
         }
         is CollectionSheet.Locked -> uiState.cutsceneOf(sheet.cutsceneId)?.let { cutscene ->

@@ -184,7 +184,7 @@ class MailboxViewModel @Inject constructor(
         }
     }
 
-    /** 우편함 단계를 마치고, 뒤로가기를 가리켜 홈(마이룸 탭 단계)으로 이끈다. */
+    /** 우편함 단계를 마치고, 뒤로가기를 가리켜 홈(마이룸 버튼 단계)으로 이끈다. */
     private fun finishMailboxStep() {
         dispatch(MailboxReducerEvent.TutorialChanged(MailboxTutorialUiState(stage = MailboxTutorialStage.GoBack)))
         tutorialJob = viewModelScope.launch { tutorialHelper.complete(TutorialStep.MAILBOX) }

@@ -20,6 +20,12 @@ class AnalyticsEventTest {
         AnalyticsEvent.MealSubmitSuccess(source = "camera", durationSec = 42),
         AnalyticsEvent.MealRecordBlocked(stage = "submit", reason = "network_or_unknown"),
         AnalyticsEvent.MealRecordExit(stage = "confirm"),
+        AnalyticsEvent.CollectionView(hasNew = true, collectedCount = 12),
+        AnalyticsEvent.CollectionCutsceneOpen(cutsceneId = 7, collected = true),
+        AnalyticsEvent.CollectionReplay(cutsceneId = 7),
+        AnalyticsEvent.CutsceneAcquired(cutsceneId = 7, bundleId = "everyday", isBundleCompleted = false),
+        AnalyticsEvent.CollectionRewardClaim(bundleId = "everyday", coins = 1_000, result = "success"),
+        AnalyticsEvent.CutsceneClaim(source = "detail", result = "not_claimable"),
     )
 
     @Test

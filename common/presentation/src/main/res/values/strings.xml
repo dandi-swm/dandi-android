@@ -62,6 +62,7 @@
     <!-- 하단 내비 -->
     <string name="nyummy_nav_home">Home</string>
     <string name="nyummy_nav_my_room">My Room</string>
+    <string name="nyummy_nav_collection">Collection</string>
     <string name="nyummy_nav_record">Records</string>
     <string name="nyummy_nav_shop">Shop</string>
     <string name="nyummy_nav_meal_record">Log a meal</string>
