@@ -1,8 +1,5 @@
 package com.dandi.nyummy.mailbox.presentation.list
 
-import android.os.Build
-import android.view.ViewGroup
-import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -36,7 +33,6 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,7 +48,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -62,8 +57,6 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import coil3.compose.AsyncImage
 import coil3.size.Size
 import com.dandi.nyummy.common.presentation.R as CommonR
@@ -76,13 +69,14 @@ import com.dandi.nyummy.common.presentation.reward.RewardConfetti
 import com.dandi.nyummy.common.presentation.reward.RewardGlow
 import com.dandi.nyummy.common.presentation.reward.RewardHeadline
 import com.dandi.nyummy.common.presentation.reward.RewardLightRays
+import com.dandi.nyummy.common.presentation.reward.RewardStageWindowEffect
 import com.dandi.nyummy.common.presentation.reward.rememberReducedMotion
 import com.dandi.nyummy.mailbox.presentation.R
-import kotlin.math.ceil
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * 우편함에서 보상 상자를 열 때 화면 전체를 덮는 연출. 다이얼로그 창으로 띄워 상태 바와 내비게이션 바 뒤까지 무대를 깐다.
@@ -111,7 +105,7 @@ internal fun RewardBoxOpeningDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
-        StageWindowEffect()
+        RewardStageWindowEffect()
         RewardBoxOpening(
             opening = opening,
             closing = closing,
@@ -121,40 +115,6 @@ internal fun RewardBoxOpeningDialog(
             onContinue = { closing = true },
             onClosed = { onIntent(MailboxIntent.CloseBoxOpening) },
         )
-    }
-}
-
-/**
- * 다이얼로그 창을 상태 바와 내비게이션 바 뒤까지 화면 전체로 펴고, 창 자체의 딤과 열림 애니메이션을 끄고,
- * 어두운 무대 위 시스템 바 아이콘을 밝게 한다.
- */
-@Composable
-private fun StageWindowEffect() {
-    val view = LocalView.current
-    val window = (view.parent as? DialogWindowProvider)?.window ?: return
-    SideEffect {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        // 바 뒤 배경을 창이 직접 그린다고 알려야 시스템이 상태 바와 내비게이션 바 자리를 검게 칠하지 않는다.
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        window.attributes = window.attributes.apply {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                fitInsetsTypes = 0
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
-        @Suppress("DEPRECATION")
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = android.graphics.Color.TRANSPARENT
-        window.setDimAmount(0f)
-        window.setWindowAnimations(0)
-        WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
     }
 }
 
