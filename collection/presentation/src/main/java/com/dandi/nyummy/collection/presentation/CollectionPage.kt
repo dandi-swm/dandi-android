@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -98,7 +100,10 @@ internal fun CollectionScreen(
             onClaim = { onIntent(CollectionIntent.ClickClaim(bundle)) },
             modifier = Modifier.padding(horizontal = NyummyTheme.spacing.gutter),
         )
+        // 칩을 바꾸면 그 묶음 격자를 맨 위부터 보여 준다. 다시 보기에서 돌아오면 저장해 둔 스크롤 자리로 되살린다.
+        val gridState = key(bundle) { rememberLazyGridState() }
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(GridColumns),
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(
