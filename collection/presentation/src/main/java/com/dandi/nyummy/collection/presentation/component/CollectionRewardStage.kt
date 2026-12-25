@@ -31,7 +31,7 @@ import com.dandi.nyummy.common.presentation.reward.rememberReducedMotion
 
 /**
  * 새 컷신 획득(06)과 보상 받는 순간(08)의 무대. 짙은 초록 바탕에 도는 빛줄기와 한 번 터지는 색종이,
- * 위에 제목과 알약, 가운데 [content], 아래 큰 버튼. 시스템 바 뒤까지 채운다.
+ * 위에 제목과 알약([pill]이 비면 알약 없음), 가운데 [content], 아래 큰 버튼. 시스템 바 뒤까지 채운다.
  * 움직임 줄이기가 켜져 있으면 빛줄기와 색종이를 그리지 않는다.
  */
 @Composable
@@ -72,7 +72,8 @@ internal fun CollectionRewardStage(
                 verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s8),
             ) {
                 RewardHeadline(text = title)
-                NyummyText(
+                // 앱이 모르는 묶음이면 알약 글자가 비어 흰 알약만 남지 않게 그리지 않는다.
+                if (pill.isNotBlank()) NyummyText(
                     text = pill,
                     style = NyummyTheme.typography.labelS,
                     color = NyummyTheme.colors.content.brand,
