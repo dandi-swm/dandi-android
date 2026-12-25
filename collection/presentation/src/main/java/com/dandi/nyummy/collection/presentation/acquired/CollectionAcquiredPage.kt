@@ -4,8 +4,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,8 +22,8 @@ import com.dandi.nyummy.collection.presentation.component.CollectionRewardStage
 import com.dandi.nyummy.collection.presentation.component.CutsceneArt
 import com.dandi.nyummy.collection.presentation.model.cutsceneTitleRes
 import com.dandi.nyummy.collection.presentation.model.nameRes
-import com.dandi.nyummy.common.presentation.designsystem.component.NyummyText
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
+import com.dandi.nyummy.common.presentation.reward.RewardHeadline
 
 /**
  * 새 컷신 획득(06). 식사 연출의 완료를 누른 뒤 이번 컷신을 처음 얻었을 때만 뜬다.
@@ -53,19 +54,22 @@ fun CollectionAcquiredPage(
             verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s12),
         ) {
             val shape = RoundedCornerShape(NyummyTheme.radius.m)
+            // 짧은 화면에서는 남은 높이에 맞춰 카드를 줄여 이름이 버튼 밑에 깔리지 않게 한다.
             Box(
                 Modifier
-                    .size(ArtWidth, ArtHeight)
+                    .weight(1f, fill = false)
+                    .heightIn(max = ArtHeight)
+                    .aspectRatio(ArtWidth / ArtHeight, matchHeightConstraintsFirst = true)
                     .clip(shape)
                     .border(ArtBorder, NyummyTheme.colors.bg.surface, shape),
             ) {
                 CutsceneArt(cutsceneId = cutsceneId, locked = false, modifier = Modifier.fillMaxSize())
             }
-            NyummyText(
+            // 빛줄기 위에서도 읽히게 짙은 테두리를 두른다.
+            RewardHeadline(
                 text = stringResource(cutsceneTitleRes(cutsceneId)),
                 style = NyummyTheme.typography.titleS,
-                color = NyummyTheme.colors.bg.surface,
-                maxLines = 1,
+                stroke = NameStroke,
             )
         }
     }
@@ -74,3 +78,4 @@ fun CollectionAcquiredPage(
 private val ArtWidth = 220.dp
 private val ArtHeight = 330.dp
 private val ArtBorder = 4.dp
+private val NameStroke = 4.dp
