@@ -11,6 +11,11 @@
         android:name="android.hardware.camera"
         android:required="false" />
 
+    <!-- Meta SDK가 Android 11 이상에서 페이스북 앱의 측정 값(AttributionIdProvider)을 읽으려면 패키지가 보여야 한다. -->
+    <queries>
+        <package android:name="com.facebook.katana" />
+    </queries>
+
     <application
         android:name=".DandiApplication"
         android:allowBackup="true"
