@@ -1,5 +1,8 @@
 package com.dandi.nyummy.main.presentation
 
+import androidx.navigation3.runtime.NavKey
+import com.dandi.nyummy.intro.domain.IntroPage
+import com.dandi.nyummy.main.presentation.navigation.GenericNavKey
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,6 +33,7 @@ import com.dandi.nyummy.main.presentation.deeplink.resolveStartStack
 import com.dandi.nyummy.main.presentation.deeplink.shouldOpenStoreOnStart
 import com.dandi.nyummy.main.presentation.deeplink.withNotificationId
 import com.dandi.nyummy.main.presentation.navigation.RootComposable
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -54,6 +58,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var pushTokenHelper: PushTokenHelper
 
+    @Inject
+    lateinit var cutsceneCollectionFeature: CutsceneCollectionFeature
+
     private var jankStats: JankStats? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,6 +73,15 @@ class MainActivity : ComponentActivity() {
 
         // App Link 진입 시 링크(Intent.data, 또는 OS가 띄운 푸시 알림의 extras)에서 시작 백스택을 구성한다.
         val startLink = intent?.appLinkUri()
+        // 도감 스위치. 처음 보일 화면이 인트로면 인트로가 원격 구성을 받은 뒤 정한다(인트로에는 하단 탭이 없다).
+        // 링크, 푸시로 다른 화면부터 열거나 시스템이 종료한 앱이 되살아나면 시작 화면을 고르기 전에 받아 둔 값으로 정한다.
+        // 설정 변경(다크 모드, 글자 크기 등)으로 다시 만들어진 화면은 같은 프로세스라 되살아난 것으로 보지 않는다.
+        val restoredAfterProcessDeath = savedInstanceState != null && !hasCreatedInProcess
+        hasCreatedInProcess = true
+        val firstScreenIsIntro = resolveStartStack(startLink, intent?.pushNotificationId()).isIntroOnly()
+        if (decidesFeaturesOnCreate(restoredAfterProcessDeath, firstScreenIsIntro)) {
+            cutsceneCollectionFeature.decide()
+        }
         val startStack = resolveStartStack(startLink, intent?.pushNotificationId())
 
         // 앱 업데이트 링크(푸시, 외부 앱 링크)로 켜졌으면 Play 스토어를 연다. 앱 링크 처리 한 길(handleAppLink)로 넘기고,
@@ -133,6 +149,22 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
 
         val uri = intent.appLinkUri() ?: return
+        // 인트로가 받는 동안 링크나 위젯이 들어와도 링크로 시작한 실행과 같이 여기서 정한다. 이미 정했으면 그대로다.
+        cutsceneCollectionFeature.decide()
         navigationHelper.navigateToAppLink(uri.withNotificationId(intent.pushNotificationId()).toString())
     }
 }
+
+/** 이 프로세스에서 화면을 만든 적이 있는지. 설정 변경으로 다시 만든 화면과 종료 뒤 되살아난 화면을 가른다. */
+@Volatile
+private var hasCreatedInProcess = false
+
+/**
+ * 화면이 뜰 때 기능 스위치를 정할지. 처음 보일 화면이 인트로면 인트로가 원격 구성을 받은 뒤로 미룬다.
+ * 종료 뒤 되살아난 화면은 저장된 화면을 그대로 보이므로 바로 정한다.
+ */
+internal fun decidesFeaturesOnCreate(restoredAfterProcessDeath: Boolean, firstScreenIsIntro: Boolean): Boolean =
+    restoredAfterProcessDeath || !firstScreenIsIntro
+
+/** 시작 백스택이 인트로 하나뿐인지. 앱 업데이트 링크와 모르는 링크도 인트로부터 시작한다. */
+internal fun List<NavKey>.isIntroOnly(): Boolean = size == 1 && (single() as? GenericNavKey)?.path == IntroPage.PATH
