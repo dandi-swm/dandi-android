@@ -377,6 +377,7 @@ internal fun CutsceneCard(
                 style = NyummyTheme.typography.labelM,
                 color = if (locked) colors.content.secondary else colors.content.primary,
                 maxLines = 1,
+                minFontScale = CardNameMinFontScale,
                 // 화면 읽기가 "물음표 물음표 물음표"로 읽지 않게 못 모은 카드는 "아직 못 만났어요"로 읽힌다.
                 modifier = if (locked) Modifier.clearAndSetSemantics { contentDescription = lockedTitle } else Modifier,
             )
@@ -442,6 +443,9 @@ private val CoinSize = 14.dp
 private const val ClaimedCoinAlpha = 0.5f
 private val ClaimButtonHeight = 32.dp
 private val CardStarSize = 13.dp
+
+/** 좁은 화면에서 긴 이름이 카드 폭을 넘으면 원래 크기의 80%까지 줄여 다 보이게 한다. */
+internal const val CardNameMinFontScale = 0.8f
 private const val LockedRimAlpha = 0.05f
 private val UnreadDotSize = 9.dp
 

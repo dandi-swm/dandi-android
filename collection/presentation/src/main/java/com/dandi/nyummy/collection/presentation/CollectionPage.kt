@@ -187,8 +187,8 @@ internal fun CollectionScreen(
     }
 }
 
-private const val GridColumns = 3
-private val GridColumnGap = 13.dp
+internal const val GridColumns = 3
+internal val GridColumnGap = 13.dp
 
 /** 첫 조회 전에는 스피너, 실패하면 다시 시도를 그린다. */
 @Composable

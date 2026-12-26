@@ -52,7 +52,7 @@ Modifier
 ```
 
 - `Color(0x...)`는 `NyummyPalette`와 `NyummyRewardScenePalette` 밖에서 쓰지 않는다. 화면과 컴포넌트는 역할 색만 쓴다.
-- raw `sp`는 `NyummyTypography` 밖에서 쓰지 않는다. 텍스트는 `NyummyText`로 그린다.
+- raw `sp`는 `NyummyTypography` 밖에서 쓰지 않는다. 텍스트는 `NyummyText`로 그린다. 좁은 칸에서 이름이 잘리면 안 될 때만 `minFontScale`로 넘칠 때 줄일 하한을 준다(도감 카드 이름은 0.8).
 - 그림자는 `NyummyTheme.elevation`의 blur, offset, 색을 그대로 쓴다. Compose elevation으로 임의 환산하지 않는다.
 - 컴포넌트에만 필요한 고정 치수는 토큰에 넣지 않고 `NyummyComponentDimens`에 둔다.
 - 48dp 최소 터치 영역과 disabled/loading semantics는 시각 상태와 별도로 보장한다.
