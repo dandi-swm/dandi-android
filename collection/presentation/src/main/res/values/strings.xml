@@ -52,8 +52,8 @@
     <string name="collection_acquire_description">New story: %1$s.</string>
     <string name="collection_acquire_progress_description">New story: %1$s. %2$s, %3$d of %4$d collected.</string>
     <string name="collection_acquire_reward">See your reward</string>
-    <string name="collection_claim_title">Reward claimed!</string>
-    <string name="collection_claim_bundle">%s complete</string>
+    <string name="collection_claim_title">%1$s, all collected!</string>
+    <string name="collection_claim_description">%1$s, all collected. You received %2$,d coins.</string>
     <string name="collection_claim_amount">+%1$,d</string>
     <string name="collection_continue">Continue</string>
     <string name="collection_close">Close</string>

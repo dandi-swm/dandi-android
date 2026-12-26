@@ -143,6 +143,6 @@ data class CutsceneBundleRewardDTO(
     fun toVO(requested: CutsceneBundle): CutsceneBundleRewardVO = CutsceneBundleRewardVO(
         bundle = CutsceneBundle.fromId(bundleId) ?: requested,
         coinQuantity = coinQuantity ?: 0,
-        balance = balance ?: 0L,
+        balance = balance,
     )
 }
