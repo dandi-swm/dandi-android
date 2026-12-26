@@ -97,15 +97,33 @@ data class MealFoodsStatusDTO(
  * 컷신 받기(`POST /api/v2/meals/{mealId}/cutscene`) 응답 본문. 음식 목록 보내기 응답에는 컷신이 없다(튜토리얼 식사도 204라 주지 않는다).
  *
  * @property cutsceneId 재생할 컷신의 숫자 id. 숫자가 아니면 쓰지 않는다
+ * @property bundleId 그 컷신의 묶음 id(2단계, 도감)
+ * @property isFirst 이번에 처음 얻었다
+ * @property isBundleCompleted 이번 획득으로 묶음이 다 찼다
+ * @property bundleCollectedCount 이번 것까지 포함한 묶음 진행
+ * @property bundleTotalCount 묶음의 전체 수
  */
 @Serializable
 data class MealCutsceneDTO(
     val cutsceneId: JsonElement? = null,
+    val bundleId: String? = null,
+    val isFirst: Boolean? = null,
+    val isBundleCompleted: Boolean? = null,
+    val bundleCollectedCount: Int? = null,
+    val bundleTotalCount: Int? = null,
 ) {
     /** 숫자 id가 없으면 쓸 수 없어 null이다. 응답 전체가 깨지지 않도록 형태가 다른 값도 여기서 걸러 낸다. */
     fun toVO(): MealCutsceneResultVO? {
         val id = (cutsceneId as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull ?: return null
-        return MealCutsceneResultVO(cutsceneId = id).takeIf { id > 0 }
+        if (id <= 0) return null
+        return MealCutsceneResultVO(
+            cutsceneId = id,
+            bundleId = bundleId.orEmpty(),
+            isFirst = isFirst ?: false,
+            isBundleCompleted = isBundleCompleted ?: false,
+            bundleCollectedCount = bundleCollectedCount ?: 0,
+            bundleTotalCount = bundleTotalCount ?: 0,
+        )
     }
 }
 

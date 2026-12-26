@@ -25,13 +25,25 @@ object CollectionPage : Page {
     }
 }
 
-/** 모은 컷신 다시 보기. 컷신을 처음부터 화면 가득 재생하고 왼쪽 위 X로 닫는다. */
-data class CollectionReplayPage(val cutsceneId: Int) : Page {
+/**
+ * 컷신 재생. 컷신을 처음부터 화면 가득 재생하고 왼쪽 위 X로 닫는다.
+ *
+ * @property closesAtEnd 재생이 끝나면 스스로 닫는다. 받은 컷신을 처음 보여 줄 때(기록 탭 고르기, 식사 상세) 쓴다.
+ *   도감의 다시 보기는 끝나도 마지막 그림에 머문다
+ */
+data class CollectionReplayPage(val cutsceneId: Int, val closesAtEnd: Boolean = false) : Page {
 
-    override fun toRoute(): NavRoute = NavRoute(PATH, mapOf(ARG_CUTSCENE_ID to cutsceneId.toString()))
+    override fun toRoute(): NavRoute = NavRoute(
+        PATH,
+        buildMap {
+            put(ARG_CUTSCENE_ID, cutsceneId.toString())
+            if (closesAtEnd) put(ARG_CLOSES_AT_END, true.toString())
+        },
+    )
 
     companion object {
         const val ARG_CUTSCENE_ID = "cutsceneId"
+        const val ARG_CLOSES_AT_END = "closesAtEnd"
         const val PATH = "/collection/replay/{$ARG_CUTSCENE_ID}"
     }
 }

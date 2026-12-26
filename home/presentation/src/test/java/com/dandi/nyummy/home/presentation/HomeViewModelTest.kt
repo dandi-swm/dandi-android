@@ -16,6 +16,8 @@ import com.dandi.nyummy.cat.entity.CatMotionVO
 import com.dandi.nyummy.cat.entity.CatState
 import com.dandi.nyummy.cat.entity.SpriteClipVO
 import com.dandi.nyummy.cat.entity.SpriteFrameVO
+import com.dandi.nyummy.collection.domain.RecordingCutsceneCollectionRepository
+import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
 import com.dandi.nyummy.common.domain.analytics.AnalyticsEvent
 import com.dandi.nyummy.common.domain.analytics.AnalyticsHelper
 import com.dandi.nyummy.common.domain.helper.CompanionMemoryHelper
@@ -112,6 +114,9 @@ class HomeViewModelTest {
         override suspend fun claim(event: CoinChargeEventVO, coinPackageId: Long): CoinChargeGrantVO = error("홈은 지급하지 않는다")
     }
 
+    /** 처음 얻은 컷신을 알린 id만 기록한다. */
+    private val acquiredCutscenes = RecordingCutsceneCollectionRepository()
+
     private val state get() = viewModel.uiState.value
 
     @Before
@@ -160,6 +165,7 @@ class HomeViewModelTest {
                 navigationHelper = navigationHelper,
                 ttiHelper = FakeTTIHelper,
             ),
+            notifyCutsceneAcquired = NotifyCutsceneAcquiredUseCase(acquiredCutscenes),
             getHomeNotices = GetHomeNoticesUseCase(
                 repository = homeRepository,
                 deviceHelper = object : DeviceHelper {
