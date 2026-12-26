@@ -139,6 +139,19 @@ class MealFoodPickViewModelTest {
     }
 
     @Test
+    fun `도감 스위치가 꺼졌으면 컷신을 받지 않고 기록 탭으로만 간다`() = runTest(testDispatcher) {
+        val viewModel = enter(collectionEnabled = false)
+
+        viewModel.onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertEquals(1, repository.submitted.size)
+        assertTrue(repository.claimed.isEmpty())
+        assertEquals(BACK_TO_HISTORY, navigationHelper.calls)
+        assertTrue(acquiredCutscenes.ids.isEmpty())
+    }
+
+    @Test
     fun `컷신을 받지 못하면 안내 없이 기록 탭으로만 간다`() = runTest(testDispatcher) {
         repository.claimErrors += listOf(IOException(), IOException())
         val viewModel = enter()
@@ -243,6 +256,7 @@ class MealFoodPickViewModelTest {
         advanceUntilIdle()
 
         assertTrue(navigationHelper.calls.isEmpty())
+        assertTrue(repository.claimed.isEmpty())
         assertFalse(viewModel.uiState.value.isSubmitting)
 
         repository.submitError = null
@@ -285,6 +299,36 @@ class MealFoodPickViewModelTest {
 
         assertEquals(1, repository.submitted.size)
         assertEquals(BACK_TO_HISTORY + PLAY, navigationHelper.calls)
+    }
+
+    @Test
+    fun `가져가기가 끝나 위에 다른 화면이 남아도 잠금이 풀려 닫으면 기록 탭으로 간다`() = runTest(testDispatcher) {
+        val viewModel = enter()
+
+        viewModel.onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isSubmitting)
+        navigationHelper.calls.clear()
+
+        viewModel.onIntent(MealFoodPickIntent.ClickClose)
+        advanceUntilIdle()
+
+        assertEquals(BACK_TO_HISTORY, navigationHelper.calls)
+    }
+
+    @Test
+    fun `이미 가져간 화면에서 다시 가져가기를 눌러도 다시 보내지 않고 기록 탭으로 간다`() = runTest(testDispatcher) {
+        val viewModel = enter()
+        viewModel.onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+        navigationHelper.calls.clear()
+
+        viewModel.onIntent(MealFoodPickIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertEquals(1, repository.submitted.size)
+        assertEquals(1, repository.claimed.size)
+        assertEquals(BACK_TO_HISTORY, navigationHelper.calls)
     }
 
     @Test

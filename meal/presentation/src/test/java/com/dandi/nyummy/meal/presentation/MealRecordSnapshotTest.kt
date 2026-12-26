@@ -1,6 +1,7 @@
 package com.dandi.nyummy.meal.presentation
 
 import androidx.lifecycle.SavedStateHandle
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.meal.entity.MealPhotoSource
 import com.dandi.nyummy.meal.entity.RewardBoxGrade
 import org.junit.Assert.assertEquals
@@ -63,6 +64,36 @@ class MealRecordSnapshotTest {
 
         assertEquals(MealSubmitStatus.Accepted(RewardBoxGrade.GOLD), phase.submit)
         assertEquals(MealCeremonyStage.Finished, phase.stage)
+    }
+
+    @Test
+    fun `처음 얻은 컷신 결과도 저장해 되살린 연출 끝 장면에 넘긴다`() {
+        val acquisition = MealCutsceneResultVO(
+            cutsceneId = 19,
+            bundleId = "morning",
+            isFirst = true,
+            isBundleCompleted = true,
+            bundleCollectedCount = 12,
+            bundleTotalCount = 12,
+        )
+        val snapshot = accepted.copy(acquisition = acquisition)
+
+        val restored = MealRecordSnapshot.readFrom(savedOf(snapshot))
+
+        assertEquals(snapshot, restored)
+        assertEquals(acquisition, (restored!!.toPhase() as MealCameraPhase.Ceremony).acquisition)
+    }
+
+    @Test
+    fun `컷신 결과를 저장하기 전의 값은 결과 없이 읽는다`() {
+        val handle = SavedStateHandle()
+        // 옛 앱은 단계, 사진, 등급만 남겼다.
+        handle["meal_record_step"] = "ACCEPTED"
+        handle[KEY_PHOTO_PATH] = PHOTO
+        handle["meal_record_photo_source"] = MealPhotoSource.CAMERA.name
+        handle[KEY_REWARD_BOX_GRADE] = RewardBoxGrade.GOLD.name
+
+        assertEquals(accepted, MealRecordSnapshot.readFrom(handle))
     }
 
     @Test
