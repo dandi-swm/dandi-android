@@ -36,6 +36,10 @@
     <string name="collection_locked_late_night">夜遅くに会えます</string>
     <string name="collection_locked_rare">まれに会えます</string>
     <string name="collection_locked_weekday">月・金・週末のみ</string>
+    <string name="collection_confirm">OK</string>
+    <string name="collection_acquire_title">新しいおはなし！</string>
+    <string name="collection_acquire_progress">%1$s %2$d / %3$d</string>
+    <string name="collection_acquire_reward">ごほうびを見る</string>
     <string name="collection_rare_description">レア</string>
     <string name="cutscene_title_tiyot">定番ティヨッ</string>
     <string name="cutscene_title_hot_fuu_fuu">あちちっ</string>
