@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.dandi.nyummy.common.presentation.reward.rememberReducedMotion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -81,6 +82,8 @@ fun CutscenePlayer(
     val finaleWordOut = remember(spec) { Animatable(0f) }
     val expand = remember(spec) { Animatable(0f) }
     val shake = remember(spec) { Animatable(0f) }
+    // 움직임 줄이기가 켜져 있으면 마지막 장면에서 화면을 흔들지 않는다.
+    val reducedMotion = rememberReducedMotion()
     var finaleShown by remember(spec) { mutableStateOf(false) }
     var backdrop by remember(spec) { mutableStateOf(spec.backdrop) }
     val backdropColor = animateColorAsState(backdrop.color(), tween(BackdropMillis), label = "cutsceneBackdrop")
@@ -125,7 +128,7 @@ fun CutscenePlayer(
                 snapshotFlow { latestImages[finaleIndex] }.first { it != null }
                 finaleShown = true
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                launch { shake.animateTo(0f, shakeSpec(with(density) { FinaleShake.toPx() })) }
+                if (!reducedMotion) launch { shake.animateTo(0f, shakeSpec(with(density) { FinaleShake.toPx() })) }
                 launch { finaleIn.animateTo(1f, spring(dampingRatio = SlamDamping, stiffness = Spring.StiffnessMedium)) }
                 launch {
                     delay(FinaleWordDelayMillis)

@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,10 +37,14 @@ import com.dandi.nyummy.collection.entity.CutsceneBundleRewardStatus
 import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
 import com.dandi.nyummy.collection.entity.CutsceneVO
 import com.dandi.nyummy.collection.presentation.R
+import com.dandi.nyummy.collection.presentation.component.CollectedCutsceneSheet
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleChips
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleRow
+import com.dandi.nyummy.collection.presentation.component.CollectionClaimedStage
 import com.dandi.nyummy.collection.presentation.component.CollectionHeader
+import com.dandi.nyummy.collection.presentation.component.CollectionOverviewSheet
 import com.dandi.nyummy.collection.presentation.component.CutsceneCard
+import com.dandi.nyummy.collection.presentation.component.LockedCutsceneSheet
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummySpinner
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyStateAction
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyStateSurface
@@ -75,15 +83,20 @@ internal fun CollectionScreen(
 ) {
     val bundle = uiState.selectedBundle
     val progress = uiState.progressOf(bundle)
+    // 하단 탭 뒤까지 그리고 탭 높이만큼 직접 띄운다. 앱 셸이 주는 여백은 다시 보기 같은 전체 화면에서 돌아오는 동안
+    // 잠깐 달라져, 맨 아래에서 저장한 스크롤 위치가 줄어든 최대 스크롤에 맞춰 잘리기 때문이다(늘 같은 높이로 둔다).
+    val bottomBarSpace = NyummyTheme.size.bottomNav + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(NyummyTheme.colors.bg.canvas),
+            .background(NyummyTheme.colors.bg.canvas)
+            .statusBarsPadding(),
     ) {
         Spacer(Modifier.height(NyummyTheme.spacing.s8))
         CollectionHeader(
             collectedCount = uiState.collection.collectedCount,
             totalCount = uiState.collection.totalCount,
+            onCountClick = { onIntent(CollectionIntent.ClickCountPill) },
             modifier = Modifier.padding(horizontal = NyummyTheme.spacing.gutter),
             showCount = uiState.isLoaded,
         )
@@ -91,7 +104,7 @@ internal fun CollectionScreen(
             CollectionLoadState(
                 isFailed = uiState.isLoadFailed,
                 onRetry = { onIntent(CollectionIntent.Retry) },
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = bottomBarSpace),
             )
             return@Column
         }
@@ -105,6 +118,7 @@ internal fun CollectionScreen(
         CollectionBundleRow(
             progress = progress,
             claiming = uiState.claimingBundle == bundle,
+            claimLocked = uiState.claimingBundle != null,
             onClaim = { onIntent(CollectionIntent.ClickClaim(bundle)) },
             modifier = Modifier.padding(horizontal = NyummyTheme.spacing.gutter),
         )
@@ -118,7 +132,7 @@ internal fun CollectionScreen(
                 start = NyummyTheme.spacing.gutter,
                 end = NyummyTheme.spacing.gutter,
                 top = NyummyTheme.spacing.s16,
-                bottom = NyummyTheme.spacing.s40,
+                bottom = NyummyTheme.spacing.s40 + bottomBarSpace,
             ),
             horizontalArrangement = Arrangement.spacedBy(GridColumnGap),
             verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s20),
@@ -127,9 +141,43 @@ internal fun CollectionScreen(
                 CutsceneCard(
                     cutscene = cutscene,
                     rare = progress.isRare,
+                    onClick = { onIntent(CollectionIntent.ClickCutscene(cutscene.cutsceneId)) },
                 )
             }
         }
+    }
+
+    val dismiss = { onIntent(CollectionIntent.DismissSheet) }
+    when (val sheet = uiState.sheet) {
+        is CollectionSheet.Collected -> uiState.cutsceneOf(sheet.cutsceneId)?.let { cutscene ->
+            CollectedCutsceneSheet(
+                cutscene = cutscene,
+                onReplay = { onIntent(CollectionIntent.ClickReplay(cutscene.cutsceneId)) },
+                onDismiss = dismiss,
+            )
+        }
+        is CollectionSheet.Locked -> uiState.cutsceneOf(sheet.cutsceneId)?.let { cutscene ->
+            LockedCutsceneSheet(
+                cutsceneId = cutscene.cutsceneId,
+                bundle = cutscene.bundle,
+                rare = uiState.progressOf(cutscene.bundle).isRare,
+                description = uiState.progressOf(cutscene.bundle).lockedDescription,
+                onDismiss = dismiss,
+            )
+        }
+        CollectionSheet.Overview -> CollectionOverviewSheet(
+            collectedCount = uiState.collection.collectedCount,
+            totalCount = uiState.collection.totalCount,
+            bundles = uiState.collection.bundles,
+            claimingBundle = uiState.claimingBundle,
+            onBundleClick = { onIntent(CollectionIntent.ClickOverviewBundle(it)) },
+            onClaim = { onIntent(CollectionIntent.ClickClaim(it)) },
+            onDismiss = dismiss,
+        )
+        null -> Unit
+    }
+    uiState.claimedReward?.let { reward ->
+        CollectionClaimedStage(reward = reward, onContinue = { onIntent(CollectionIntent.DismissClaimed) })
     }
 }
 

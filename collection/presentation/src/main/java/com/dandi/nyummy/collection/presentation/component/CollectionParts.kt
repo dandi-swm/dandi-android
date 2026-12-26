@@ -27,19 +27,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.collection.entity.CutsceneBundleProgressVO
@@ -59,10 +65,12 @@ import com.dandi.nyummy.common.presentation.designsystem.component.NyummyChip
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyLinearProgress
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyLinearProgressSize
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyText
+import com.dandi.nyummy.common.presentation.designsystem.foundation.nyummyClickable
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 
 /** 기존 빨간 점(9, content/danger, bg/surface 테두리 hairline). 우편함 줄과 같은 크기다(공통 치수는 common 안에서만 쓴다). */
@@ -77,11 +85,12 @@ internal fun CollectionUnreadDot(modifier: Modifier = Modifier) {
     )
 }
 
-/** 머리 줄. 왼쪽 제목, 오른쪽 모은 수 알약. */
+/** 머리 줄. 왼쪽 제목, 오른쪽 모은 수 알약(누르면 모은 현황 시트). */
 @Composable
 internal fun CollectionHeader(
     collectedCount: Int,
     totalCount: Int,
+    onCountClick: () -> Unit,
     modifier: Modifier = Modifier,
     showCount: Boolean = true,
 ) {
@@ -94,10 +103,10 @@ internal fun CollectionHeader(
     ) {
         NyummyText(
             text = stringResource(R.string.collection_title),
-            style = NyummyTheme.typography.displayL,
+            // 글자를 크게 키운 기기에서는 줄을 내려 잘리지 않게 하고(최대 세 줄), 낱말 가운데서 끊지 않는다.
+            style = NyummyTheme.typography.displayL.copy(lineBreak = PhraseLineBreak),
             color = NyummyTheme.colors.content.primary,
-            // 글자를 크게 키운 기기에서는 두 줄로 내려 잘리지 않게 한다.
-            maxLines = 2,
+            maxLines = 3,
             modifier = Modifier.weight(1f),
         )
         // 도감을 읽기 전에는 "0 / 0" 알약을 그리지 않는다(눌러도 빈 현황 시트가 열린다).
@@ -106,6 +115,7 @@ internal fun CollectionHeader(
         Row(
             modifier = Modifier
                 .semantics(mergeDescendants = true) { contentDescription = description }
+                .nyummyClickable(onClick = onCountClick, singleClick = true)
                 .heightIn(min = HeaderHeight)
                 .background(NyummyTheme.colors.bg.surface, shape)
                 .border(CountPillBorder, NyummyTheme.colors.border.default, shape)
@@ -184,7 +194,9 @@ internal fun CollectionBundleChips(
 /**
  * 묶음 진척도 행. 이름과 모은 수, 진행 막대, 보상 줄, 오른쪽 받기 버튼(모으는 중·완성·받음 3상태).
  *
+ * @param compact 모은 현황 시트의 행(안쪽 여백 10, 세로 간격 6). 새 컷신이 있으면 이름 뒤에 빨간 점을 단다.
  * @param claiming 이 묶음 보상을 받는 중. 받기 버튼을 다시 누를 수 없다.
+ * @param claimLocked 어느 묶음이든 보상을 받는 중. 다른 묶음의 받기 버튼도 꺼진 모양으로 둔다.
  */
 @Composable
 internal fun CollectionBundleRow(
@@ -192,33 +204,52 @@ internal fun CollectionBundleRow(
     claiming: Boolean,
     onClaim: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    claimLocked: Boolean = claiming,
 ) {
     val colors = NyummyTheme.colors
     val shape = RoundedCornerShape(NyummyTheme.radius.m)
     val claimed = progress.rewardStatus == CutsceneBundleRewardStatus.CLAIMED
     val claimable = progress.rewardStatus == CutsceneBundleRewardStatus.CLAIMABLE
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(colors.bg.surface, shape)
-            .border(NyummyTheme.borderWidth.hairline, colors.border.default, shape)
-            .padding(horizontal = NyummyTheme.spacing.s16, vertical = RowVerticalPadding),
-        horizontalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    // 글자를 크게 키운 기기에서는 받기 버튼을 아래 줄로 내려 이름과 보상 줄이 넓게 쓰게 한다(보통 글자는 한 줄 그대로).
+    val stacked = LocalDensity.current.fontScale >= StackedFontScale
+    val outer = modifier
+        .fillMaxWidth()
+        .background(colors.bg.surface, shape)
+        .border(NyummyTheme.borderWidth.hairline, colors.border.default, shape)
+        .padding(horizontal = NyummyTheme.spacing.s16, vertical = if (compact) NyummyTheme.spacing.s10 else RowVerticalPadding)
+    val info: @Composable (Modifier) -> Unit = { infoModifier ->
         Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s8),
+            modifier = infoModifier,
+            verticalArrangement = Arrangement.spacedBy(if (compact) NyummyTheme.spacing.s6 else NyummyTheme.spacing.s8),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // 이름이 길면 이름만 줄이고 모은 수는 온전히 보인다.
-                NyummyText(
-                    text = stringResource(progress.bundle.nameRes),
-                    style = NyummyTheme.typography.labelM,
-                    color = colors.content.primary,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
+                // 이름이 길면 이름만 줄바꿈하고 모은 수는 온전히 보인다. 빨간 점은 이름 첫 줄 옆에 붙인다.
+                Box(Modifier.weight(1f)) {
+                    val showsDot = compact && progress.hasNew
+                    val dotGap = NyummyTheme.spacing.s6
+                    // 이름이 두 줄이 되면 글 상자가 줄 너비를 다 채우므로, 첫 줄 글이 끝나는 자리를 재서 점을 붙인다.
+                    var firstLineEnd by remember { mutableIntStateOf(0) }
+                    NyummyText(
+                        text = stringResource(progress.bundle.nameRes),
+                        style = NyummyTheme.typography.labelM.copy(lineBreak = PhraseLineBreak),
+                        color = colors.content.primary,
+                        // 줄 수를 막지 않는다. 큰 글자에서도 이름이 "Every…"처럼 잘리지 않게 한다.
+                        modifier = if (showsDot) Modifier.padding(end = dotGap + UnreadDotSize) else Modifier,
+                        onTextLayout = { firstLineEnd = it.getLineRight(0).roundToInt() },
+                    )
+                    if (showsDot) {
+                        // 이름 첫 줄의 가운데 높이에 맞춘다(한 줄이면 전과 같은 자리다).
+                        val firstLineHeight = with(LocalDensity.current) { NyummyTheme.typography.labelM.lineHeight.toDp() }
+                        val gapPx = with(LocalDensity.current) { dotGap.roundToPx() }
+                        Box(
+                            modifier = Modifier
+                                .offset { IntOffset(firstLineEnd + gapPx, 0) }
+                                .height(firstLineHeight),
+                            contentAlignment = Alignment.Center,
+                        ) { CollectionUnreadDot() }
+                    }
+                }
                 Spacer(Modifier.width(NyummyTheme.spacing.s8))
                 NyummyText(
                     text = stringResource(R.string.collection_count, progress.collectedCount, progress.totalCount),
@@ -250,12 +281,14 @@ internal fun CollectionBundleRow(
                         },
                         progress.rewardCoinQuantity,
                     ),
-                    style = NyummyTheme.typography.bodyS,
+                    style = NyummyTheme.typography.bodyS.copy(lineBreak = PhraseLineBreak),
                     color = if (claimed) colors.content.quiet else colors.content.secondary,
                     // 큰 글자의 일본어는 세 줄이 넘을 수 있어 줄 수를 막지 않는다(코인 수가 잘리지 않게).
                 )
             }
         }
+    }
+    val action: @Composable () -> Unit = {
         if (claimed) {
             Box(Modifier.heightIn(min = ClaimButtonHeight), contentAlignment = Alignment.Center) {
                 NyummyText(
@@ -270,8 +303,23 @@ internal fun CollectionBundleRow(
                 text = stringResource(R.string.collection_reward_claim),
                 onClick = onClaim,
                 size = NyummyButtonSize.S,
-                enabled = claimable && !claiming,
+                enabled = claimable && !claiming && !claimLocked,
             )
+        }
+    }
+    if (stacked) {
+        Column(modifier = outer, verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s12)) {
+            info(Modifier.fillMaxWidth())
+            Box(Modifier.align(Alignment.End)) { action() }
+        }
+    } else {
+        Row(
+            modifier = outer,
+            horizontalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            info(Modifier.weight(1f))
+            action()
         }
     }
 }
@@ -285,13 +333,14 @@ internal fun CollectionBundleRow(
 internal fun CutsceneCard(
     cutscene: CutsceneVO,
     rare: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = NyummyTheme.colors
     val locked = !cutscene.isCollected
     val lockedTitle = stringResource(R.string.collection_locked_title)
     Column(
-        modifier = modifier,
+        modifier = modifier.nyummyClickable(onClick = onClick, singleClick = true),
         verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s8),
     ) {
         val shape = RoundedCornerShape(NyummyTheme.radius.s)
@@ -371,6 +420,14 @@ internal fun shortDate(date: ZonedDateTime?): String {
     return date.format(DateTimeFormatter.ofPattern(pattern, locale))
 }
 
+/** 상세의 처음 만난 날("2026년 12월 3일", 기기 언어 형식). */
+@Composable
+internal fun longDate(date: ZonedDateTime?): String {
+    date ?: return ""
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
+}
+
 /** 카드 그림 비율(가로 2 : 세로 3). */
 internal const val CardRatio = 2f / 3f
 
@@ -387,3 +444,8 @@ private val ClaimButtonHeight = 32.dp
 private val CardStarSize = 13.dp
 private const val LockedRimAlpha = 0.05f
 private val UnreadDotSize = 9.dp
+
+/** 이 배율부터 묶음 행의 받기 버튼을 아래 줄로 내린다. 기기 글자 크기 최대(200%)와 그 앞 단계에서 이름이 잘렸다. */
+private const val StackedFontScale = 1.5f
+
+private val PhraseLineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)
