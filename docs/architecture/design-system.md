@@ -28,6 +28,7 @@ Feature screen (presentation)
 | 경로 | 책임 |
 |---|---|
 | [`token/NyummyPalette.kt`](../../common/presentation/src/main/java/com/dandi/nyummy/common/presentation/designsystem/token/NyummyPalette.kt) | 원색 팔레트(회색 사다리, Evergreen, Red, Orange, Gold, 장면 색, 외부 브랜드 색). Figma `Nyummy v2 / 1 Primitive`와 1:1이고, 구글·네이버 색만 소셜 로그인 가이드 때문에 더 둔다. `internal`이라 화면에서 직접 못 쓴다. |
+| [`token/NyummyRewardScenePalette.kt`](../../common/presentation/src/main/java/com/dandi/nyummy/common/presentation/designsystem/token/NyummyRewardScenePalette.kt) | 묶음 보상과 새 컷신 장면을 `Canvas`로 그릴 때만 쓰는 색(빛, 코인 옆면, 카드). iOS 앱과 같은 값이고 다른 화면에서는 쓰지 않는다. |
 | [`theme/NyummyColors.kt`](../../common/presentation/src/main/java/com/dandi/nyummy/common/presentation/designsystem/theme/NyummyColors.kt) | 역할 색. `bg`, `content`, `border`, `nav`, `data`, `external` 그룹. Figma `Nyummy v2 / 2 Semantic`과 1:1. |
 | [`theme/NyummyTypography.kt`](../../common/presentation/src/main/java/com/dandi/nyummy/common/presentation/designsystem/theme/NyummyTypography.kt) | 글자 역할 20종(display, title, body, label, voice, number)과 글꼴 2종. Figma `v2/` 텍스트 스타일과 1:1. |
 | [`theme/NyummyDimensions.kt`](../../common/presentation/src/main/java/com/dandi/nyummy/common/presentation/designsystem/theme/NyummyDimensions.kt) | 간격(`s2`~`s48`, `gutter`), 모서리(`xs`, `s`, `m`, `ml`, `l`, `full`), 선 두께, 크기(터치 영역, 아이콘, 캐릭터, 버튼, 하단 내비, 섹션 띠). Figma `Nyummy v2 / 3 Dimension`과 1:1. |
@@ -50,7 +51,7 @@ Modifier
     .padding(horizontal = NyummyTheme.spacing.gutter)
 ```
 
-- `Color(0x...)`는 `NyummyPalette` 밖에서 쓰지 않는다. 화면과 컴포넌트는 역할 색만 쓴다.
+- `Color(0x...)`는 `NyummyPalette`와 `NyummyRewardScenePalette` 밖에서 쓰지 않는다. 화면과 컴포넌트는 역할 색만 쓴다.
 - raw `sp`는 `NyummyTypography` 밖에서 쓰지 않는다. 텍스트는 `NyummyText`로 그린다.
 - 그림자는 `NyummyTheme.elevation`의 blur, offset, 색을 그대로 쓴다. Compose elevation으로 임의 환산하지 않는다.
 - 컴포넌트에만 필요한 고정 치수는 토큰에 넣지 않고 `NyummyComponentDimens`에 둔다.
