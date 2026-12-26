@@ -217,6 +217,7 @@ private fun MealRecordScreen(
             onConfirmNameInput = { onIntent(MealRecordIntent.ConfirmFoodNameInput) },
             onSubmit = { onIntent(MealRecordIntent.ClickTakeFoods) },
             modifier = modifier,
+            showsSubmittingProgress = uiState.showsSubmittingProgress,
         )
         return
     }

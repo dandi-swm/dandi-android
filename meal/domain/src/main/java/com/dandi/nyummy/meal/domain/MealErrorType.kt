@@ -60,4 +60,10 @@ enum class MealErrorType(
         type = "api.meal.tutorialAlreadyCompleted",
         errorMsg = StringResource.MEAL_TUTORIAL_DONE,
     ),
+
+    /** 컷신을 받을 수 없는 식사다(409). 그 사이 영양 계산이 실패했거나 받을 수 없는 식사다. 재생하지 않는다. */
+    CUTSCENE_NOT_CLAIMABLE(
+        type = "api.cutscene.notClaimable",
+        errorMsg = StringResource.CUTSCENE_CLAIM_FAILED,
+    ),
 }

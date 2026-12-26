@@ -139,6 +139,7 @@
     <string name="meal_food_pick_add_confirm">Add</string>
     <string name="meal_food_pick_add_hint">Type a food name and it gets analyzed too</string>
     <string name="meal_food_pick_submit">Take %1$d</string>
+    <string name="meal_food_pick_submitting">Sending</string>
     <string name="meal_food_pick_checked">Selected</string>
     <string name="meal_food_pick_unchecked">Not selected</string>
     <string name="meal_food_pick_load_failed">Couldn\'t load the food list</string>

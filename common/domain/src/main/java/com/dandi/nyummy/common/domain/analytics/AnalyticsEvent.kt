@@ -75,6 +75,15 @@ sealed class AnalyticsEvent(
     /** 저장하지 않고 식사 기록 화면을 떠났다. [stage]는 떠난 단계(camera, confirm, uploading, failed)다. */
     class MealRecordExit(stage: String) : AnalyticsEvent("meal_record_exit", mapOf(PARAM_STAGE to stage))
 
+    /**
+     * 식사 컷신 받기의 끝. 다시 보낸 것은 마지막 결과 하나만 남긴다.
+     * [source]는 `record`(기록 직후)·`history`(기록 탭)·`detail`(식사 상세), [result]는 `success`·`failed`·`timeout`·`not_claimable`.
+     */
+    class CutsceneClaim(source: String, result: String) : AnalyticsEvent(
+        "cutscene_claim",
+        mapOf(PARAM_SOURCE to source, "result" to result),
+    )
+
     // ---- 코인 충전 이벤트(가짜 결제 A/B 테스트, docs/remote-config-coin-charge-event.md) ----
     // 모든 단계에 이벤트 구분값(event_id)과 A/B 그룹(ab_group)을 붙인다. 그룹은 사용자 속성 coin_charge_group으로도 남는다.
     // 퍼널: notice_view → notice_click → view → package_click → pay_click → granted. 핵심 지표는 view 대비 pay_click 비율이다.
