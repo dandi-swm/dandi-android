@@ -36,7 +36,6 @@ jobs:
       META_CLIENT_TOKEN: ${{ secrets.META_CLIENT_TOKEN }}
       KAKAO_NATIVE_APP_KEY: ${{ secrets.KAKAO_NATIVE_APP_KEY }}
       GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
-      AIRBRIDGE_SDK_TOKEN: ${{ secrets.AIRBRIDGE_SDK_TOKEN }}
 
     steps:
       - name: Check required secrets
@@ -48,7 +47,7 @@ jobs:
           missing=""
           for name in RELEASE_KEYSTORE_B64 RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD \
                       API_BASE_URL_PROD META_APP_ID META_CLIENT_TOKEN \
-                      KAKAO_NATIVE_APP_KEY GOOGLE_WEB_CLIENT_ID AIRBRIDGE_SDK_TOKEN \
+                      KAKAO_NATIVE_APP_KEY GOOGLE_WEB_CLIENT_ID \
                       GOOGLE_SERVICES_JSON_B64 PLAY_SERVICE_ACCOUNT_JSON_B64; do
             if [ -z "${!name}" ]; then missing="$missing $name"; fi
           done
