@@ -1,4 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="collection_title">Collection</string>
-    <string name="collection_coming_title">The collection is on its way</string>
+    <string name="collection_title">Story Album</string>
+    <string name="collection_loading">Loading stories</string>
+    <string name="collection_load_failed_voice">I couldn\'t load the stories</string>
+    <string name="collection_load_failed_body">Please try again in a moment.</string>
+    <string name="collection_retry">Try again</string>
+    <string name="collection_count">%1$d / %2$d</string>
+    <string name="collection_count_description">%1$d of %2$d stories collected. See progress</string>
+    <string name="collection_chip_everyday">Everyday</string>
+    <string name="collection_chip_morning">Morning</string>
+    <string name="collection_chip_lunch">Lunch</string>
+    <string name="collection_chip_dinner">Dinner</string>
+    <string name="collection_chip_late_night">Late night</string>
+    <string name="collection_chip_rare">Rare</string>
+    <string name="collection_chip_weekday">Days</string>
+    <string name="collection_bundle_everyday">Everyday moments</string>
+    <string name="collection_bundle_morning">Morning moments</string>
+    <string name="collection_bundle_lunch">Lunch moments</string>
+    <string name="collection_bundle_dinner">Dinner moments</string>
+    <string name="collection_bundle_late_night">Late-night moments</string>
+    <string name="collection_bundle_rare">Rare moments</string>
+    <string name="collection_bundle_weekday">Day-of-the-week moments</string>
+    <string name="collection_reward_goal">Collect them all for %1$,d coins</string>
+    <string name="collection_reward_ready">All collected! %1$,d coins</string>
+    <string name="collection_reward_done">%1$,d coins</string>
+    <string name="collection_reward_claim">Claim</string>
+    <string name="collection_reward_claimed">Claimed</string>
 </resources>

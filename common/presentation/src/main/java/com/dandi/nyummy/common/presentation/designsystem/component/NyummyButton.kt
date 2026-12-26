@@ -5,10 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -76,6 +78,7 @@ fun NyummyButton(
     enabled: Boolean = true,
     @DrawableRes icon: Int? = null,
     interactionSource: MutableInteractionSource = rememberNyummyInteractionSource(),
+    showsProgress: Boolean = false,
 ) {
     val pressed by interactionSource.collectIsPressedAsState()
     val spec = buttonSizeSpec(size)
@@ -91,7 +94,8 @@ fun NyummyButton(
                 onClick = onClick,
                 singleClick = true,
             )
-            .height(spec.height)
+            // 보통 글자에서는 정한 높이 그대로이고, 기기 글자를 키우면 글이 잘리지 않게 높이가 따라 커진다.
+            .heightIn(min = spec.height)
             .clip(shape)
             .background(colors.container)
             .padding(horizontal = spec.horizontalPadding),
@@ -106,7 +110,17 @@ fun NyummyButton(
                 modifier = Modifier.size(spec.iconSize),
             )
         }
-        NyummyText(text = text, style = spec.textStyle, color = colors.content, maxLines = 1)
+        // 진행 중이면 글은 자리만 지키게 투명하게 두고(버튼 크기가 그대로다) 가운데에 진행 표시를 단다.
+        Box(contentAlignment = Alignment.Center) {
+            NyummyText(
+                text = text,
+                style = spec.textStyle,
+                color = colors.content,
+                maxLines = 1,
+                modifier = if (showsProgress) Modifier.alpha(0f) else Modifier,
+            )
+            if (showsProgress) NyummySpinner(contentDescription = null, modifier = Modifier.size(spec.iconSize))
+        }
     }
 }
 
