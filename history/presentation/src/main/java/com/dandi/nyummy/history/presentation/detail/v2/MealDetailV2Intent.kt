@@ -62,4 +62,7 @@ sealed interface MealDetailV2Intent : MviIntent {
     data class ChangeAddName(val text: String) : MealDetailV2Intent
     data object ConfirmAddFood : MealDetailV2Intent
     data object CancelAddFood : MealDetailV2Intent
+
+    /** 컷신 받기 버튼(`이야기 보기`)을 눌렀습니다. */
+    data object ClickClaimCutscene : MealDetailV2Intent
 }

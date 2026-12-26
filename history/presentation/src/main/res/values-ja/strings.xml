@@ -152,4 +152,8 @@
     <string name="history_food_sheet_cancel">キャンセル</string>
     <string name="history_food_sheet_save">保存する</string>
     <string name="history_food_sheet_icon_description">食べ物アイコン %1$s</string>
+    <string name="history_detail_v2_cutscene_waiting">この食事のニャミのおはなしが待っています。</string>
+    <string name="history_detail_v2_cutscene_watch">おはなしを見る</string>
+    <string name="history_detail_v2_cutscene_claiming">おはなしを読み込み中</string>
+    <string name="history_detail_v2_cutscene_update_app">おはなしは図鑑にあります。アップデートすると見られます。</string>
 </resources>

@@ -21,6 +21,7 @@ import kotlinx.serialization.Serializable
  * @property date 식사한 날짜(기기 타임존). 단건 상세 조회에서만 채워지며 없으면 [HistoryDateVO.empty]입니다.
  * @property canCreateAnalysisFeedback AI 분석 결과를 평가받을 식사인지 여부. 서버가 분석이 끝났고 아직 평가하지 않은 식사 중
  * 일부를 골라 true로 준다. 단건 상세 조회에서만 채워집니다.
+ * @property canClaimCutscene 지금 컷신 받기를 부르면 새로 받을 수 있는 식사인지 여부. V2 단건 상세 조회에서만 채워지며, 서버가 주지 않으면 false입니다.
  */
 @Serializable
 data class MealHistoryVO(
@@ -39,6 +40,7 @@ data class MealHistoryVO(
     val catComment: String = "",
     val date: HistoryDateVO = HistoryDateVO.empty,
     val canCreateAnalysisFeedback: Boolean = false,
+    val canClaimCutscene: Boolean = false,
 ) {
 
     /** 분석이 끝나 이름/영양 정보를 믿을 수 있는 기록인지 여부. */

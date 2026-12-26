@@ -152,4 +152,8 @@
     <string name="history_food_sheet_cancel">Cancel</string>
     <string name="history_food_sheet_save">Save</string>
     <string name="history_food_sheet_icon_description">Food icon %1$s</string>
+    <string name="history_detail_v2_cutscene_waiting">There\'s a Nyummy story waiting for you.</string>
+    <string name="history_detail_v2_cutscene_watch">Watch story</string>
+    <string name="history_detail_v2_cutscene_claiming">Loading the story</string>
+    <string name="history_detail_v2_cutscene_update_app">It\'s saved in your album. Update the app to watch it.</string>
 </resources>

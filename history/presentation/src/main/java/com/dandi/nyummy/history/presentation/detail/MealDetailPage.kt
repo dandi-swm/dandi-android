@@ -345,21 +345,21 @@ internal fun FloatingBackButton(onClick: () -> Unit, modifier: Modifier = Modifi
 
 /** 사진 위에 뜨는 흰 원 삭제 버튼. 음식 목록 상세가 오른쪽 위에 둔다. */
 @Composable
-internal fun FloatingDeleteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun FloatingDeleteButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val description = stringResource(R.string.history_detail_delete)
     Box(
         modifier = modifier
             .size(FloatingBackSize)
             .nyummyShadow(CircleShape, NyummyTheme.elevation.soft)
             .background(NyummyTheme.colors.bg.surface, CircleShape)
-            .nyummyClickable(singleClick = true, onClick = onClick)
+            .nyummyClickable(singleClick = true, onClick = onClick, enabled = enabled)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(CommonR.drawable.nyummy_ic_trash_2),
             contentDescription = null,
-            tint = NyummyTheme.colors.content.primary,
+            tint = if (enabled) NyummyTheme.colors.content.primary else NyummyTheme.colors.content.disabled,
             modifier = Modifier.size(FloatingBackIconSize),
         )
     }
@@ -550,9 +550,10 @@ internal fun AnalysisFeedbackSection(
     feedback: AnalysisFeedbackUiState?,
     onIntent: (MealDetailIntent) -> Unit,
     revealBottom: suspend () -> Unit,
+    revealOnAppear: Boolean = true,
 ) {
     // 카드는 아래쪽이라 나타나도 화면 밖일 수 있다. 나타난 순간 카드까지 내린다.
-    RevealWhenBecomesTrue(condition = feedback != null, reveal = revealBottom)
+    if (revealOnAppear) RevealWhenBecomesTrue(condition = feedback != null, reveal = revealBottom)
     if (feedback != null) {
         AnalysisFeedbackCard(feedback = feedback, onIntent = onIntent, revealBottom = revealBottom)
     }
