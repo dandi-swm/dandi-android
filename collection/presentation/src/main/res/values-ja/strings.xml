@@ -49,6 +49,8 @@
     <string name="collection_sheet_title">集めたおはなし</string>
     <string name="collection_acquire_title">新しいおはなし！</string>
     <string name="collection_acquire_progress">%1$s %2$d / %3$d</string>
+    <string name="collection_acquire_description">新しいおはなしに会いました。%1$s。</string>
+    <string name="collection_acquire_progress_description">新しいおはなしに会いました。%1$s。%2$sを%4$d個のうち%3$d個集めました。</string>
     <string name="collection_acquire_reward">ごほうびを見る</string>
     <string name="collection_claim_title">ごほうびをもらいました！</string>
     <string name="collection_claim_bundle">%s コンプリート</string>

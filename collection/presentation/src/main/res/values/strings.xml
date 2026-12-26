@@ -49,6 +49,8 @@
     <string name="collection_sheet_title">Stories collected</string>
     <string name="collection_acquire_title">New story!</string>
     <string name="collection_acquire_progress">%1$s %2$d / %3$d</string>
+    <string name="collection_acquire_description">New story: %1$s.</string>
+    <string name="collection_acquire_progress_description">New story: %1$s. %2$s, %3$d of %4$d collected.</string>
     <string name="collection_acquire_reward">See your reward</string>
     <string name="collection_claim_title">Reward claimed!</string>
     <string name="collection_claim_bundle">%s complete</string>

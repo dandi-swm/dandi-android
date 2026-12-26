@@ -62,7 +62,7 @@ internal fun CutsceneArt(
 }
 
 /** [dst]를 빈틈없이 덮게 그림에서 잘라 낼 칸. [fx],[fy](0..1) 자리가 가능한 한 가운데 오게 한다. */
-private fun coverCrop(image: ImageBitmap, dst: Size, fx: Float, fy: Float): Pair<IntOffset, IntSize> {
+internal fun coverCrop(image: ImageBitmap, dst: Size, fx: Float, fy: Float): Pair<IntOffset, IntSize> {
     val scale = max(dst.width / image.width, dst.height / image.height)
     val w = (dst.width / scale).coerceAtMost(image.width.toFloat())
     val h = (dst.height / scale).coerceAtMost(image.height.toFloat())
