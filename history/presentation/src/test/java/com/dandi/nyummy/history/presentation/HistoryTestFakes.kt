@@ -232,11 +232,15 @@ internal class FakeMealFoodRepository : com.dandi.nyummy.meal.domain.MealFoodRep
     var cutscene: com.dandi.nyummy.meal.entity.MealCutsceneResultVO? = null
     val claimErrors = ArrayDeque<Throwable>()
     val claimed = mutableListOf<Long>()
+
+    /** 있으면 열릴 때까지 받기 응답을 붙잡는다(받는 중에 다른 일을 하는 경우). */
+    var claimGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     override suspend fun getFoundFoods(mealId: Long) = error("상세는 찾은 음식을 묻지 않는다")
     override suspend fun submitFoods(mealId: Long, foods: List<com.dandi.nyummy.meal.entity.FoundFoodVO>) =
         error("상세는 음식 고르기를 보내지 않는다")
     override suspend fun claimCutscene(mealId: Long): com.dandi.nyummy.meal.entity.MealCutsceneResultVO? {
         claimed += mealId
+        claimGate?.await()
         claimErrors.removeFirstOrNull()?.let { throw it }
         return cutscene
     }

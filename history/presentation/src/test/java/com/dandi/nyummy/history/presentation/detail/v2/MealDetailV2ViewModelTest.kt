@@ -164,6 +164,9 @@ class MealDetailV2ViewModelTest {
 
         assertEquals(listOf(7L), repository.deleteMealRequests)
         assertEquals(1, navigationHelper.backCount)
+        // 뒤로 가기가 위에 열린 다른 화면을 닫아 이 화면이 남아도 삭제 창에 갇히지 않는다.
+        assertEquals(MealDetailMode.Viewing, viewModel.uiState.value.mode)
+        assertFalse(viewModel.uiState.value.isActionInFlight)
     }
 
     @Test
