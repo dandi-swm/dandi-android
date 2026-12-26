@@ -52,6 +52,9 @@ internal class FakeResourceHelper : ResourceHelper {
 internal class RecordingMessageHelper : MessageHelper {
     val snackBarRes = mutableListOf<Int>()
 
+    /** 글로 띄운 스낵바. */
+    val snackBars = mutableListOf<String>()
+
     override val effect: Flow<MessageEffect> = emptyFlow()
     override fun showToast(toastMsg: String) = Unit
     override fun showToast(messageRes: Int) = Unit
@@ -60,7 +63,9 @@ internal class RecordingMessageHelper : MessageHelper {
         messageText: String,
         callToActionText: String?,
         onClickCTA: (() -> Unit)?,
-    ) = Unit
+    ) {
+        snackBars += messageText
+    }
 
     override fun showSnackBar(
         iconType: IconType,

@@ -24,6 +24,16 @@ class DecodeRemoteConfigValueTest {
     }
 
     @Test
+    fun `Boolean은 Firebase 규칙대로 1, yes, on도 켜짐으로 읽는다`() {
+        listOf("1", "yes", "on", "TRUE").forEach {
+            assertEquals(it, true, decodeRemoteConfigValue(FakeValue(it), Boolean.serializer(), json))
+        }
+        listOf("0", "no", "off").forEach {
+            assertEquals(it, false, decodeRemoteConfigValue(FakeValue(it), Boolean.serializer(), json))
+        }
+    }
+
+    @Test
     fun `목록과 VO는 문자열을 JSON으로 읽는다`() {
         assertEquals(
             listOf(1000L, 2000L),
@@ -51,9 +61,10 @@ class DecodeRemoteConfigValueTest {
         override fun asDouble(): Double = raw.toDoubleOrNull() ?: throw IllegalArgumentException(raw)
         override fun asString(): String = raw
         override fun asByteArray(): ByteArray = raw.toByteArray()
-        override fun asBoolean(): Boolean = when (raw) {
-            "true" -> true
-            "false" -> false
+        // Firebase(ConfigGetParameterHandler)와 같은 규칙: 대소문자 없이 아래 글자만 Boolean으로 읽는다.
+        override fun asBoolean(): Boolean = when (raw.lowercase()) {
+            "1", "true", "t", "yes", "y", "on" -> true
+            "0", "false", "f", "no", "n", "off", "" -> false
             else -> throw IllegalArgumentException(raw)
         }
         override fun getSource(): Int = FirebaseRemoteConfig.VALUE_SOURCE_REMOTE

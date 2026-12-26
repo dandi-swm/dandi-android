@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.presentation
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -241,6 +242,126 @@ class MealRecordViewModelTest {
         assertEquals(MealSubmitStatus.Accepted(RewardBoxGrade.GOLD), ceremony.submit)
         assertTrue(viewModel.uiState.value.isSubmitSucceeded)
         assertTrue(navigationHelper.calls.isEmpty())
+    }
+
+    @Test
+    fun `서버가 고른 컷신 id면 그 컷신을 튼다`() = runTest(testDispatcher) {
+        foodRepository.claimCutscene = MealCutsceneResultVO(cutsceneId = 45)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(MealCutscene.ConvenienceStore, viewModel.ceremony().cutscene)
+        assertEquals(MealCeremonyStage.Reaction, viewModel.ceremony().stage)
+    }
+
+    @Test
+    fun `서버가 앱이 모르는 컷신 id를 고르면 다른 편을 틀지 않고 리액션을 건너뛴다`() = runTest(testDispatcher) {
+        foodRepository.claimCutscene = MealCutsceneResultVO(cutsceneId = 999)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.ceremony().cutscene)
+        assertEquals(MealCeremonyStage.Ate, viewModel.ceremony().stage)
+        assertTrue(viewModel.uiState.value.isSubmitSucceeded)
+    }
+
+    @Test
+    fun `서버가 숫자 컷신 id를 주지 않으면 앱이 고르지 않고 리액션을 건너뛴다`() = runTest(testDispatcher) {
+        foodRepository.claimCutscene = null
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.ceremony().cutscene)
+        assertEquals(MealCeremonyStage.Ate, viewModel.ceremony().stage)
+    }
+
+    @Test
+    fun `도감 스위치가 꺼졌으면 컷신 받기를 부르지 않고 앱이 고른 컷신을 튼다`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(collectionEnabled = false)
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(1, foodRepository.submitted.size)
+        assertTrue(foodRepository.claimed.isEmpty())
+        assertTrue(viewModel.ceremony().cutscene != null)
+        assertEquals(MealCeremonyStage.Reaction, viewModel.ceremony().stage)
+        assertTrue(analytics.events.filterIsInstance<AnalyticsEvent.CutsceneClaim>().isEmpty())
+    }
+
+    @Test
+    fun `가져가기 진행 표시는 도감 스위치가 켜졌을 때만 둔다`() = runTest(testDispatcher) {
+        assertTrue(createViewModel(collectionEnabled = true).uiState.value.showsSubmittingProgress)
+        assertFalse(createViewModel(collectionEnabled = false).uiState.value.showsSubmittingProgress)
+    }
+
+    @Test
+    fun `도감 스위치가 꺼졌으면 튜토리얼 식사 뒤에도 앱이 고른 컷신을 튼다`() = runTest(testDispatcher) {
+        tutorialHelper.mealRequired = true
+        val viewModel = createViewModel(collectionEnabled = false)
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.ceremony().cutscene != null)
+        assertTrue(foodRepository.claimed.isEmpty())
+    }
+
+    @Test
+    fun `음식 목록을 보낸 뒤에 그 식사의 컷신을 받는다`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(1, foodRepository.submitted.size)
+        assertEquals(listOf(foodRepository.submitted.single().first), foodRepository.claimed)
+        assertEquals(
+            listOf("record" to "success"),
+            analytics.events.filterIsInstance<AnalyticsEvent.CutsceneClaim>().map { it.params["source"] to it.params["result"] },
+        )
+    }
+
+    @Test
+    fun `받기가 5초를 넘기면 안내 없이 컷신 없이 넘어가고 시간 초과로 남긴다`() = runTest(testDispatcher) {
+        foodRepository.claimGate = CompletableDeferred()
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.ceremony().cutscene)
+        assertEquals(MealCeremonyStage.Ate, viewModel.ceremony().stage)
+        assertTrue(messageHelper.snackBars.isEmpty())
+        assertEquals(
+            listOf("timeout"),
+            analytics.events.filterIsInstance<AnalyticsEvent.CutsceneClaim>().map { it.params["result"] },
+        )
+    }
+
+    @Test
+    fun `음식 목록 보내기가 실패하면 받기를 부르지 않는다`() = runTest(testDispatcher) {
+        foodRepository.submitError = IOException()
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        assertTrue(foodRepository.claimed.isEmpty())
     }
 
     @Test
@@ -761,6 +882,19 @@ class MealRecordViewModelTest {
         assertEquals(MealSubmitStatus.Accepted(RewardBoxGrade.GOLD), viewModel.ceremony().submit)
         assertFalse(tutorialHelper.mealRequired)
         assertTrue(tutorialHelper.started)
+    }
+
+    @Test
+    fun `튜토리얼 식사 뒤에는 무작위로 고르지 않고 늘 기본 띠욧을 튼다`() = runTest(testDispatcher) {
+        tutorialHelper.mealRequired = true
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertEquals(MealCutscene.Tiyot, viewModel.ceremony().cutscene)
+        assertEquals(1, viewModel.ceremony().cutscene?.id)
     }
 
     @Test
