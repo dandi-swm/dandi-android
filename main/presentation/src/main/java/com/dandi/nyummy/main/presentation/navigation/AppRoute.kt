@@ -32,6 +32,8 @@ data class AppRoute(
      * 어두운 배경을 시스템 바 뒤까지 그리는 화면(온보딩의 밤 골목 등)에 쓴다. 다른 화면으로 나가면 어두운 아이콘으로 돌아온다.
      */
     val usesLightSystemBarIcons: Boolean = false,
+    /** true면 도감 화면이다. 도감 스위치가 꺼졌으면 등록하지 않은 경로처럼 링크와 되살리기로도 열리지 않는다([AppFeatures]). */
+    val needsCutsceneCollection: Boolean = false,
     /**
      * deep-link 진입 시 구성할 시작 백스택. 일반 페이지는 자기 자신만 푸시된다.
      */

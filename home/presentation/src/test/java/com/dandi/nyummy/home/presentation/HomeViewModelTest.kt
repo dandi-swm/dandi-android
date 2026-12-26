@@ -1,5 +1,8 @@
 package com.dandi.nyummy.home.presentation
 
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
+import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigHelper
+import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigKey
 import com.dandi.nyummy.cat.domain.CatBrain
 import com.dandi.nyummy.cat.domain.CatLineRepository
 import com.dandi.nyummy.cat.domain.CatRepository
@@ -114,7 +117,11 @@ class HomeViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = HomeViewModel(
+        viewModel = newViewModel()
+    }
+
+    private fun newViewModel(collectionEnabled: Boolean = true): HomeViewModel =
+        HomeViewModel(
             navigationHelper = navigationHelper,
             getHomeSummary = GetHomeSummaryUseCase(
                 repository = homeRepository,
@@ -163,8 +170,8 @@ class HomeViewModelTest {
             closeHomeNotice = CloseHomeNoticeUseCase(repository = homeRepository),
             getCoinChargeNotice = GetCoinChargeNoticeUseCase(GetCoinChargeOfferUseCase(coinChargeRepository, coinChargeTracker)),
             coinChargeTracker = coinChargeTracker,
+            cutsceneCollectionFeature = cutsceneCollectionFeatureOf(collectionEnabled),
         )
-    }
 
     @After
     fun tearDown() {
@@ -483,7 +490,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `우편함 단계를 마치고 돌아오면 마이룸 탭을 가리킨다`() = runTest(testDispatcher) {
+    fun `우편함 단계를 마치고 돌아오면 마이룸 버튼을 가리킨다`() = runTest(testDispatcher) {
         tutorialHelper.startAfterMeal()
         tutorialHelper.completeBeforeRoomTab()
 
@@ -545,7 +552,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `마이룸 탭 단계에서 건너뛰면 남은 안내는 꾸미기와 건강 이야기뿐이다`() = runTest(testDispatcher) {
+    fun `마이룸 버튼 단계에서 건너뛰면 남은 안내는 꾸미기와 건강 이야기뿐이다`() = runTest(testDispatcher) {
         tutorialHelper.startAfterMeal()
         tutorialHelper.completeBeforeRoomTab()
         resumeWith(afterTutorialMeal)
@@ -878,7 +885,7 @@ class HomeViewModelTest {
             pending -= step
         }
 
-        /** 우편함 단계까지 마쳐 다음이 마이룸 탭 단계가 되게 한다. */
+        /** 우편함 단계까지 마쳐 다음이 마이룸 버튼 단계가 되게 한다. */
         suspend fun completeBeforeRoomTab() {
             complete(TutorialStep.HOME_MAIL)
             complete(TutorialStep.MAILBOX)
@@ -1092,3 +1099,15 @@ class HomeViewModelTest {
         val IMAGE_END = "end:${TimelineCategory.IMAGE_LOADED_TIME.name}"
     }
 }
+
+/** 도감 스위치를 [enabled]로 고정한 [CutsceneCollectionFeature]. */
+private fun cutsceneCollectionFeatureOf(enabled: Boolean): CutsceneCollectionFeature =
+    CutsceneCollectionFeature(
+        object : RemoteConfigHelper {
+            override suspend fun sync() = Unit
+
+            @Suppress("UNCHECKED_CAST")
+            override fun <T> get(key: RemoteConfigKey<T>): T =
+                if (key == RemoteConfigKey.CutsceneCollectionEnabled) enabled as T else key.defaultValue
+        },
+    )

@@ -32,6 +32,7 @@ import com.dandi.nyummy.main.presentation.deeplink.pushNotificationId
 import com.dandi.nyummy.main.presentation.deeplink.resolveStartStack
 import com.dandi.nyummy.main.presentation.deeplink.shouldOpenStoreOnStart
 import com.dandi.nyummy.main.presentation.deeplink.withNotificationId
+import com.dandi.nyummy.main.presentation.navigation.AppFeatures
 import com.dandi.nyummy.main.presentation.navigation.RootComposable
 import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
 import dagger.hilt.android.AndroidEntryPoint
@@ -71,6 +72,11 @@ class MainActivity : ComponentActivity() {
         // 거기서 보내면 푸시 배치 때마다 받은 기기 전부가 토큰 등록과 토큰 재발급을 부른다.
         pushTokenHelper.register()
 
+        // 라우트 표와 하단 탭은 정한 뒤의 도감 스위치를 읽는다. 정하기 전(인트로가 받는 동안)에는 꺼짐으로 본다.
+        // 람다가 Activity를 붙잡지 않게 스위치만 담는다.
+        val collectionFeature = cutsceneCollectionFeature
+        AppFeatures.cutsceneCollection = { collectionFeature.isEnabledIfDecided }
+
         // App Link 진입 시 링크(Intent.data, 또는 OS가 띄운 푸시 알림의 extras)에서 시작 백스택을 구성한다.
         val startLink = intent?.appLinkUri()
         // 도감 스위치. 처음 보일 화면이 인트로면 인트로가 원격 구성을 받은 뒤 정한다(인트로에는 하단 탭이 없다).
@@ -78,7 +84,10 @@ class MainActivity : ComponentActivity() {
         // 설정 변경(다크 모드, 글자 크기 등)으로 다시 만들어진 화면은 같은 프로세스라 되살아난 것으로 보지 않는다.
         val restoredAfterProcessDeath = savedInstanceState != null && !hasCreatedInProcess
         hasCreatedInProcess = true
-        val firstScreenIsIntro = resolveStartStack(startLink, intent?.pushNotificationId()).isIntroOnly()
+        // 아직 정하지 않아 도감 경로가 빠진 표로 고르면 도감 링크가 인트로로 보여 늦게 정하게 된다. 모든 경로로 본다.
+        val firstScreenIsIntro = AppFeatures.withEveryFeature {
+            resolveStartStack(startLink, intent?.pushNotificationId())
+        }.isIntroOnly()
         if (decidesFeaturesOnCreate(restoredAfterProcessDeath, firstScreenIsIntro)) {
             cutsceneCollectionFeature.decide()
         }

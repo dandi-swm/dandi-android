@@ -49,6 +49,7 @@ internal fun CollectedCutsceneSheet(
     cutscene: CutsceneVO,
     onReplay: () -> Unit,
     onDismiss: () -> Unit,
+    canReplay: Boolean = true,
 ) {
     NyummyBottomSheet(onDismissRequest = onDismiss) {
         // 짧은 화면과 큰 글자에서 버튼이 밀려나도 밀어서 볼 수 있게 한다.
@@ -88,6 +89,7 @@ internal fun CollectedCutsceneSheet(
                 NyummyButton(
                     text = stringResource(R.string.collection_detail_replay),
                     onClick = onReplay,
+                    enabled = canReplay,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

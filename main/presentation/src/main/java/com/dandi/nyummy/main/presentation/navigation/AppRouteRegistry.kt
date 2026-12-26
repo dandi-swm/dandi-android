@@ -1,5 +1,12 @@
 package com.dandi.nyummy.main.presentation.navigation
 
+import com.dandi.nyummy.collection.domain.CollectionAcquiredPage
+import com.dandi.nyummy.collection.domain.CollectionPage
+import com.dandi.nyummy.collection.domain.CollectionReplayPage
+import com.dandi.nyummy.collection.entity.CutsceneBundle
+import com.dandi.nyummy.collection.presentation.CollectionPage as CollectionScreenPage
+import com.dandi.nyummy.collection.presentation.acquired.CollectionAcquiredPage as CollectionAcquiredScreenPage
+import com.dandi.nyummy.collection.presentation.replay.CollectionReplayPage as CollectionReplayScreenPage
 import com.dandi.nyummy.auth.domain.EmailLoginPage
 import com.dandi.nyummy.auth.domain.LoginPage
 import com.dandi.nyummy.auth.domain.PasswordResetPage
@@ -192,6 +199,52 @@ val appRoutes: List<AppRoute> = listOf(
         },
     ),
     AppRoute(
+        // 냐미 이야기 도감(하단 탭 컬렉션). 새 컷신 획득의 "완성 선물 보기"는 묶음 인자로 그 칩을 골라 연다.
+        path = CollectionPage.PATH,
+        needsCutsceneCollection = true,
+        isBottomTab = true,
+        // 도감이 상태 표시줄과 하단 탭 높이를 직접 띄운다. 다시 보기에서 돌아오는 동안 여백이 바뀌어 스크롤이 밀리지 않게 한다.
+        drawsBehindBottomBar = true,
+        render = { args -> CollectionScreenPage(initialBundle = CutsceneBundle.fromId(args[CollectionPage.ARG_BUNDLE])) },
+    ),
+    AppRoute(
+        // 모은 컷신 다시 보기. 하단 탭 없이 화면 가득 재생하고, 닫으면 도감으로 돌아간다.
+        path = CollectionReplayPage.PATH,
+        needsCutsceneCollection = true,
+        drawsBehindSystemBars = true,
+        syntheticStack = { args ->
+            listOf(
+                GenericNavKey(HomePage.PATH),
+                GenericNavKey(CollectionPage.PATH),
+                GenericNavKey(CollectionReplayPage.PATH, args),
+            )
+        },
+        render = { args -> CollectionReplayScreenPage(cutsceneId = args[CollectionReplayPage.ARG_CUTSCENE_ID]?.toIntOrNull() ?: 0) },
+    ),
+    AppRoute(
+        // 새 컷신 획득. 식사 연출을 마친 뒤 처음 얻은 컷신이면 식사 기록 화면 대신 뜬다. 짙은 무대라 시스템 바 글자를 밝게 한다.
+        path = CollectionAcquiredPage.PATH,
+        needsCutsceneCollection = true,
+        drawsBehindSystemBars = true,
+        usesLightSystemBarIcons = true,
+        syntheticStack = { args ->
+            listOf(
+                GenericNavKey(HomePage.PATH),
+                GenericNavKey(CollectionAcquiredPage.PATH, args),
+            )
+        },
+        render = { args ->
+            CollectionAcquiredScreenPage(
+                cutsceneId = args[CollectionAcquiredPage.ARG_CUTSCENE_ID]?.toIntOrNull() ?: 0,
+                bundle = CutsceneBundle.fromId(args[CollectionAcquiredPage.ARG_BUNDLE]),
+                bundleCollectedCount = args[CollectionAcquiredPage.ARG_BUNDLE_COLLECTED]?.toIntOrNull() ?: 0,
+                bundleTotalCount = args[CollectionAcquiredPage.ARG_BUNDLE_TOTAL]?.toIntOrNull() ?: 0,
+                isBundleCompleted = args[CollectionAcquiredPage.ARG_COMPLETED].toBoolean(),
+                returnsToPrevious = args[CollectionAcquiredPage.ARG_RETURNS_TO_PREVIOUS].toBoolean(),
+            )
+        },
+    ),
+    AppRoute(
         path = HistoryPage.PATH,
         isBottomTab = true,
         render = { HistoryPage() },
@@ -379,7 +432,15 @@ val appRoutes: List<AppRoute> = listOf(
     ),
 )
 
-val appRouteByPath: Map<String, AppRoute> = appRoutes.associateBy { it.path }
+/** 도감 스위치가 꺼졌을 때의 라우트 표. 도감 경로가 없다. */
+private val appRoutesWithoutCollection: List<AppRoute> = appRoutes.filterNot { it.needsCutsceneCollection }
+
+private val allRouteByPath: Map<String, AppRoute> = appRoutes.associateBy { it.path }
+private val routeByPathWithoutCollection: Map<String, AppRoute> = appRoutesWithoutCollection.associateBy { it.path }
+
+/** 경로로 라우트를 찾는 표. 도감 스위치([AppFeatures.cutsceneCollectionEnabled])가 꺼졌으면 도감 경로가 빠진다. */
+val appRouteByPath: Map<String, AppRoute>
+    get() = if (AppFeatures.cutsceneCollectionEnabled) allRouteByPath else routeByPathWithoutCollection
 
 /**
  * 앱 라우트와 경로가 다른 외부 링크(서버 푸시 등)를 앱 라우트로 바꾸는 별칭 목록.
@@ -403,6 +464,11 @@ val appLinkAliases: List<LinkAlias> = listOf(
  * (예: "/articleList/articlePage/{articleId}")만 보관한다. deep-link URI 해석 시
  * exact 매칭이 실패한 경우에만 이 목록을 순차 매칭한다.
  */
-val appRoutePatterns: List<Pair<RoutePattern, AppRoute>> =
-    appRoutes.map { route -> RoutePattern(route.path) to route }
-        .filter { (pattern, _) -> pattern.hasParams }
+val appRoutePatterns: List<Pair<RoutePattern, AppRoute>>
+    get() = if (AppFeatures.cutsceneCollectionEnabled) allRoutePatterns else routePatternsWithoutCollection
+
+private fun List<AppRoute>.patterns(): List<Pair<RoutePattern, AppRoute>> =
+    map { route -> RoutePattern(route.path) to route }.filter { (pattern, _) -> pattern.hasParams }
+
+private val allRoutePatterns = appRoutes.patterns()
+private val routePatternsWithoutCollection = appRoutesWithoutCollection.patterns()

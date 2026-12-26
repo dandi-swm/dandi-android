@@ -13,6 +13,7 @@ import com.dandi.nyummy.cat.entity.CatLineVO
 import com.dandi.nyummy.common.domain.error.runSuspendCatching
 import com.dandi.nyummy.common.domain.helper.CompanionMemoryHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
 import com.dandi.nyummy.common.domain.helper.TutorialHelper
 import com.dandi.nyummy.common.domain.navigation.AppLinks
 import com.dandi.nyummy.common.entity.time.DeviceTime
@@ -26,6 +27,7 @@ import com.dandi.nyummy.home.domain.tti.HomeTTIPage
 import com.dandi.nyummy.home.entity.HomeSummaryVO
 import com.dandi.nyummy.mailbox.domain.MailboxPage
 import com.dandi.nyummy.meal.domain.SubmitTutorialMealUseCase
+import com.dandi.nyummy.room.domain.MyRoomPage
 import com.dandi.nyummy.settings.domain.SettingsPage
 import com.dandi.nyummy.shop.domain.CoinChargeTracker
 import com.dandi.nyummy.shop.domain.GetCoinChargeNoticeUseCase
@@ -55,11 +57,15 @@ class HomeViewModel @Inject constructor(
     private val ttiHelper: TTIHelper,
     private val tutorialHelper: TutorialHelper,
     private val submitTutorialMeal: SubmitTutorialMealUseCase,
+    cutsceneCollectionFeature: CutsceneCollectionFeature,
     private val getHomeNotices: GetHomeNoticesUseCase,
     private val closeHomeNotice: CloseHomeNoticeUseCase,
     private val getCoinChargeNotice: GetCoinChargeNoticeUseCase,
     private val coinChargeTracker: CoinChargeTracker,
-) : MviViewModel<HomeIntent, HomeUIState, HomeReducerEvent>(HomeUIState.empty) {
+) : MviViewModel<HomeIntent, HomeUIState, HomeReducerEvent>(
+    // 도감 스위치가 켜졌을 때만 마이룸이 하단 탭에서 빠지고 홈 버튼으로 간다.
+    HomeUIState.empty.copy(showsMyRoomButton = cutsceneCollectionFeature.isEnabled),
+) {
 
     init {
         // 홈 TTI: 요약 숫자와 냐미가 둘 다 보일 때까지. 요약 API 구간은 GetHomeSummaryUseCase 가 찍는다.
@@ -141,6 +147,7 @@ class HomeViewModel @Inject constructor(
             HomeIntent.ClickMail -> navigationHelper.navigateTo(MailboxPage)
             HomeIntent.ClickNotice -> Unit
             HomeIntent.ClickSettings -> navigationHelper.navigateTo(SettingsPage)
+            HomeIntent.ClickMyRoom -> navigationHelper.navigateTo(MyRoomPage)
             HomeIntent.ToggleUiHidden ->
                 dispatch(HomeReducerEvent.UiHiddenChanged(hidden = !currentState.isUiHidden))
             HomeIntent.ClickCat -> onCatTapped()
@@ -275,7 +282,7 @@ class HomeViewModel @Inject constructor(
 
     /**
      * 요약을 받을 때마다 보여 줄 튜토리얼 단계를 고른다. 같은 단계를 보여 주는 중이면 대사 위치를 지킨다.
-     * 건너뛴 직후(냐미 건강 이야기만 남음) → 튜토리얼 식사 전 소개 → 우편 버튼 → 마이룸 탭 → 냐미 건강 이야기 순으로 본다.
+     * 건너뛴 직후(냐미 건강 이야기만 남음) → 튜토리얼 식사 전 소개 → 우편 버튼 → 마이룸 버튼 → 냐미 건강 이야기 순으로 본다.
      * 기능 플래그가 꺼진 기능의 단계는 그 자리에서 마친다. 나중에 켜져도 지난 사용자에게 갑자기 뜨지 않게 한다.
      * 서버의 튜토리얼 완료 여부는 식사 기록 화면이 읽을 수 있게 [TutorialHelper]에 옮겨 둔다.
      */
@@ -318,7 +325,7 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * 가리킨 곳을 눌렀다. 이동은 그 버튼이 한다. 우편 버튼과 마이룸 탭 단계는 이 홈 단계를 마치고 코치마크를 내린다
+     * 가리킨 곳을 눌렀다. 이동은 그 버튼이 한다. 우편 버튼과 마이룸 버튼 단계는 이 홈 단계를 마치고 코치마크를 내린다
      * (그 화면 단계를 마치지 않고 돌아오면 다음 요약에서 다시 가리킨다). 소개의 카메라 버튼은 서버가 마쳤다고 할 때까지 둔다.
      */
     private fun onTutorialTargetClicked() {

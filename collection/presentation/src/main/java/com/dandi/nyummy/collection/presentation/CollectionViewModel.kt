@@ -9,9 +9,12 @@ import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.collection.entity.CutsceneBundleRewardStatus
 import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
 import com.dandi.nyummy.collection.entity.CutsceneVO
+import com.dandi.nyummy.common.domain.analytics.AnalyticsEvent
+import com.dandi.nyummy.common.domain.analytics.AnalyticsHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
 import com.dandi.nyummy.common.presentation.mvi.MviViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -22,6 +25,7 @@ class CollectionViewModel @Inject constructor(
     private val markViewed: MarkCutsceneViewedUseCase,
     private val claimReward: ClaimCutsceneBundleRewardUseCase,
     private val navigationHelper: NavigationHelper,
+    private val analyticsHelper: AnalyticsHelper,
 ) : MviViewModel<CollectionIntent, CollectionUIState, CollectionReducerEvent>(CollectionUIState.empty) {
 
     /**
@@ -42,23 +46,42 @@ class CollectionViewModel @Inject constructor(
     /** 링크로 정한 묶음은 이 화면에서 한 번만 쓴다. 그 뒤의 진입(다른 화면에서 돌아옴)은 새 컷신의 묶음을 고른다. */
     private var linkedBundleUsed = false
 
+    /** 다음 조회가 성공하면 도감 진입 이벤트를 남긴다. 새로 들어왔을 때만 켠다(앱 전환, 다시 보기에서 돌아옴은 진입이 아니다). */
+    private var logViewOnLoad = false
 
     /** 화면이 보일 때마다 다시 읽으므로 앞 조회는 취소한다. */
     private var loadJob: Job? = null
 
+    /** 도감이 보이는지. 보상 받기의 실패 안내는 도감을 보고 있을 때만 띄운다. */
+    private var isOnScreen = false
+
     override fun onIntent(intent: CollectionIntent) {
         when (intent) {
             is CollectionIntent.ScreenResumed -> {
+                isOnScreen = true
                 if (entryPending) {
                     entryPending = false
                     val linked = intent.initialBundle.takeUnless { linkedBundleUsed }
                     linkedBundleUsed = true
                     autoSelectPending = linked == null
+                    // 떠난 사이 식사로 얻은 컷신을 읽어 둔 도감에 먼저 덧씌워, 응답 전에도 새 숫자와 새 묶음이 보이게 한다.
+                    if (currentState.isLoaded) {
+                        val overlaid = getCollection.withLocalChanges(currentState.collection)
+                        dispatch(CollectionReducerEvent.Loaded(overlaid))
+                        if (linked == null) dispatch(CollectionReducerEvent.BundleSelected(overlaid.newestBundle() ?: CutsceneBundle.EVERYDAY))
+                    }
                     linked?.let { dispatch(CollectionReducerEvent.BundleSelected(it)) }
+                    // 보상 화면이 떠 있으면(떠나 있는 동안 받은 것도) 그 묶음을 보여 준다. 떠날 때 미리 고른 묶음보다 앞선다.
+                    currentState.claimedReward?.let {
+                        autoSelectPending = false
+                        dispatch(CollectionReducerEvent.BundleSelected(it.bundle))
+                    }
+                    logViewOnLoad = true
                 }
                 load()
             }
             CollectionIntent.ScreenLeft -> {
+                isOnScreen = false
                 if (leavingForReplay) {
                     leavingForReplay = false
                 } else {
@@ -83,6 +106,9 @@ class CollectionViewModel @Inject constructor(
                 dispatch(CollectionReducerEvent.BundleSelected(intent.bundle))
             }
             is CollectionIntent.ClickReplay -> {
+                // 보상을 받는 중에는 다시 보기로 가지 않는다. 그 위에 보상 화면이나 실패 안내가 뜬다.
+                if (currentState.claimingBundle != null) return
+                analyticsHelper.logEvent(AnalyticsEvent.CollectionReplay(intent.cutsceneId))
                 leavingForReplay = true
                 navigationHelper.navigateTo(CollectionReplayPage(intent.cutsceneId))
             }
@@ -131,6 +157,10 @@ class CollectionViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             getCollection()
                 .onSuccess { collection ->
+                    if (logViewOnLoad) {
+                        logViewOnLoad = false
+                        analyticsHelper.logEvent(AnalyticsEvent.CollectionView(hasNew = collection.hasNew, collectedCount = collection.collectedCount))
+                    }
                     dispatch(CollectionReducerEvent.Loaded(collection))
                     if (autoSelectPending) {
                         autoSelectPending = false
@@ -151,6 +181,7 @@ class CollectionViewModel @Inject constructor(
         // 조회를 기다리는 동안 카드를 열었으면(다시 보기로 이어질 수 있다) 그 뒤에 묶음을 바꾸지 않는다.
         autoSelectPending = false
         val collected = currentState.cutsceneOf(cutsceneId)?.takeIf { it.isCollected }
+        analyticsHelper.logEvent(AnalyticsEvent.CollectionCutsceneOpen(cutsceneId, collected = collected != null))
         if (collected == null) {
             dispatch(CollectionReducerEvent.SheetOpened(CollectionSheet.Locked(cutsceneId)))
             return
@@ -162,6 +193,11 @@ class CollectionViewModel @Inject constructor(
         }
     }
 
+    /**
+     * 보상을 받는다. 응답 전에 떠나도 요청을 거두지 않는다(거두면 코인만 들어오고 보상 화면이 없거나, 다시 눌러 409가 난다).
+     * 버튼은 응답이 올 때까지 잠겨 있고, 성공하면 언제나 보상 화면과 그 묶음을 보인다(떠나 있었으면 돌아왔을 때).
+     * 실패 안내는 도감을 보고 있을 때만 띄운다.
+     */
     private fun claim(bundle: CutsceneBundle) {
         if (currentState.claimingBundle != null) return
         if (currentState.progressOf(bundle).rewardStatus != CutsceneBundleRewardStatus.CLAIMABLE) return
@@ -169,12 +205,27 @@ class CollectionViewModel @Inject constructor(
         autoSelectPending = false
         dispatch(CollectionReducerEvent.ClaimStarted(bundle))
         viewModelScope.launch {
-            claimReward(bundle)
-                .onSuccess { dispatch(CollectionReducerEvent.ClaimSucceeded(it)) }
-                .onFailure { dispatch(CollectionReducerEvent.ClaimFailed) }
+            claimReward(bundle, canNotify = { isOnScreen })
+                .onSuccess {
+                    analyticsHelper.logEvent(AnalyticsEvent.CollectionRewardClaim(bundle.id, it.coinQuantity, CLAIM_SUCCESS))
+                    // 언제 성공했든 받은 묶음을 보이고, 뒤에 온 조회가 묶음을 바꾸지 않게 한다.
+                    autoSelectPending = false
+                    dispatch(CollectionReducerEvent.BundleSelected(bundle))
+                    dispatch(CollectionReducerEvent.ClaimSucceeded(it))
+                }
+                .onFailure {
+                    // 화면을 떠나 취소된 것은 실패로 세지 않는다.
+                    if (it !is CancellationException) {
+                        analyticsHelper.logEvent(AnalyticsEvent.CollectionRewardClaim(bundle.id, 0, CLAIM_FAILED))
+                    }
+                    dispatch(CollectionReducerEvent.ClaimFailed)
+                }
         }
     }
 }
+
+private const val CLAIM_SUCCESS = "success"
+private const val CLAIM_FAILED = "failed"
 
 /**
  * 가장 최근에 만난 새 컷신(상세를 열지 않은 컷신 중 처음 만난 때가 가장 늦은 것)의 묶음. 같은 때면 묶음 순서가 앞선 쪽이다.

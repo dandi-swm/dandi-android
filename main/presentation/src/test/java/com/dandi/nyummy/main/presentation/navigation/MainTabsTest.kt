@@ -5,19 +5,31 @@ import com.dandi.nyummy.common.presentation.designsystem.component.NyummyMainTab
 import com.dandi.nyummy.history.domain.HistoryPage
 import com.dandi.nyummy.home.domain.HomePage
 import com.dandi.nyummy.meal.domain.MealRecordPage
-import com.dandi.nyummy.room.domain.MyRoomPage
+import com.dandi.nyummy.collection.domain.CollectionPage
 import com.dandi.nyummy.shop.domain.ShopPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
 class MainTabsTest {
+
+    @Before
+    fun enableCollection() {
+        AppFeatures.cutsceneCollection = { true }
+    }
+
+    @After
+    fun resetFeatures() {
+        AppFeatures.cutsceneCollection = { false }
+    }
 
     @Test
     fun `탭 화면은 내비 아이콘 순서와 같다`() {
         val expectedTabs = listOf(
             R.string.nyummy_nav_home to HomePage.PATH,
-            R.string.nyummy_nav_my_room to MyRoomPage.PATH,
+            R.string.nyummy_nav_collection to CollectionPage.PATH,
             R.string.nyummy_nav_record to HistoryPage.PATH,
             R.string.nyummy_nav_shop to ShopPage.PATH,
         )
@@ -38,8 +50,8 @@ class MainTabsTest {
     }
 
     @Test
-    fun `마이룸 말고 탭 화면은 모두 탭 루트로 등록돼 있다`() {
-        mainTabPages.filter { it != MyRoomPage }.forEach { page ->
+    fun `탭 화면은 모두 탭 루트로 등록돼 있다`() {
+        mainTabPages.forEach { page ->
             val route = appRouteByPath[page.toRoute().path]
             assertTrue("${page.toRoute().path} 등록 확인", route?.isBottomTab == true)
         }

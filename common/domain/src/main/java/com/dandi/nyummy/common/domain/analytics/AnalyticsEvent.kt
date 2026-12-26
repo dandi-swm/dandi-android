@@ -227,6 +227,49 @@ sealed class AnalyticsEvent(
         numberParams = mapOf("item_count" to itemCount.toLong(), PARAM_COINS to coins.toLong()),
     )
 
+    // ---- 냐미 이야기 도감 ----
+    // 화면 조회(/collection 등)는 경로 패턴만 남아 컷신 id나 새 컷신 여부를 모른다. 그것만 이벤트로 남긴다.
+
+    /**
+     * 도감 탭을 열고 도감을 읽었다(들어올 때마다 한 번, 다시 보기에서 돌아온 것은 세지 않는다).
+     * [hasNew]는 상세를 열지 않은 새 컷신이 있었는지(빨간 점을 보고 왔는지), [collectedCount]는 모은 수다.
+     */
+    class CollectionView(hasNew: Boolean, collectedCount: Int) : AnalyticsEvent(
+        "collection_view",
+        mapOf("has_new" to hasNew.toString()),
+        mapOf(PARAM_COLLECTED_COUNT to collectedCount.toLong()),
+    )
+
+    /** 도감에서 컷신 카드를 눌러 상세를 열었다. [collected]가 false면 못 모은 칸의 안내 시트다. */
+    class CollectionCutsceneOpen(cutsceneId: Int, collected: Boolean) : AnalyticsEvent(
+        "collection_cutscene_open",
+        mapOf("collected" to collected.toString()),
+        mapOf(PARAM_CUTSCENE_ID to cutsceneId.toLong()),
+    )
+
+    /** 모은 컷신 상세에서 다시 보기를 눌렀다. */
+    class CollectionReplay(cutsceneId: Int) : AnalyticsEvent(
+        "collection_replay",
+        numberParams = mapOf(PARAM_CUTSCENE_ID to cutsceneId.toLong()),
+    )
+
+    /**
+     * 식사로 새 컷신을 처음 얻었다(컷신 받기 응답의 isFirst). [bundleId]는 서버 묶음 id(EVERYDAY 등)이고,
+     * [isBundleCompleted]는 이번 획득으로 그 묶음이 다 찼는지다. 이미 가진 컷신이 나온 것은 남기지 않는다.
+     */
+    class CutsceneAcquired(cutsceneId: Int, bundleId: String, isBundleCompleted: Boolean) : AnalyticsEvent(
+        "cutscene_acquired",
+        mapOf(PARAM_BUNDLE_ID to bundleId, "bundle_completed" to isBundleCompleted.toString()),
+        mapOf(PARAM_CUTSCENE_ID to cutsceneId.toLong()),
+    )
+
+    /** 묶음 보상 받기를 눌러 결과가 왔다. [result]는 success 또는 failed, [coins]는 받은 코인이다(실패면 0). */
+    class CollectionRewardClaim(bundleId: String, coins: Int, result: String) : AnalyticsEvent(
+        "collection_reward_claim",
+        mapOf(PARAM_BUNDLE_ID to bundleId, "result" to result),
+        mapOf(PARAM_COINS to coins.toLong()),
+    )
+
     private companion object {
         const val PARAM_METHOD = "method"
         const val PARAM_STEP = "step"
@@ -237,6 +280,9 @@ sealed class AnalyticsEvent(
         const val PARAM_COINS = "coins"
         const val PARAM_LAYOUT_GROUP = "layout_group"
         const val PARAM_PRODUCT_ID = "product_id"
+        const val PARAM_CUTSCENE_ID = "cutscene_id"
+        const val PARAM_BUNDLE_ID = "bundle_id"
+        const val PARAM_COLLECTED_COUNT = "collected_count"
 
         /** GA4 매개변수 값 길이 한도. */
         const val MAX_VALUE_LENGTH = 100
