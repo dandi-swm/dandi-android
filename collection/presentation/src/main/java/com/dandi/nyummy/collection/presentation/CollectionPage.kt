@@ -179,7 +179,11 @@ internal fun CollectionScreen(
         null -> Unit
     }
     uiState.claimedReward?.let { reward ->
-        CollectionClaimedStage(reward = reward, onContinue = { onIntent(CollectionIntent.DismissClaimed) })
+        CollectionClaimedStage(
+            progress = uiState.progressOf(reward.bundle),
+            balance = reward.balance,
+            onContinue = { onIntent(CollectionIntent.DismissClaimed) },
+        )
     }
 }
 

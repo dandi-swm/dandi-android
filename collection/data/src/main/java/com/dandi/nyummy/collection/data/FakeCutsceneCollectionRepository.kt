@@ -64,7 +64,7 @@ internal class FakeCutsceneCollectionRepository : CutsceneCollectionRepository {
     override suspend fun claimBundleReward(bundle: CutsceneBundle): CutsceneBundleRewardVO = synchronized(this) {
         check(slots.filter { it.bundle == bundle }.all { it.cutsceneId in collected }) { "bundle not completed" }
         claimed += bundle
-        CutsceneBundleRewardVO(bundle = bundle, coinQuantity = RewardCoins.getValue(bundle), balance = 0L)
+        CutsceneBundleRewardVO(bundle = bundle, coinQuantity = RewardCoins.getValue(bundle), balance = 1_250L + RewardCoins.getValue(bundle))
     }
 
     override fun onAcquired(cutsceneId: Int) {

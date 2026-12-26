@@ -52,8 +52,8 @@
     <string name="collection_acquire_description">새 이야기를 만났어요. %1$s.</string>
     <string name="collection_acquire_progress_description">새 이야기를 만났어요. %1$s. %2$s %4$d개 중 %3$d개를 모았어요.</string>
     <string name="collection_acquire_reward">완성 선물 보기</string>
-    <string name="collection_claim_title">보상을 받았어요!</string>
-    <string name="collection_claim_bundle">%s 완성</string>
+    <string name="collection_claim_title">%1$s을 다 모았어요!</string>
+    <string name="collection_claim_description">%1$s을 다 모았어요. 코인 %2$,d개를 받았어요.</string>
     <string name="collection_claim_amount">+%1$,d</string>
     <string name="collection_continue">계속하기</string>
     <string name="collection_close">닫기</string>

@@ -78,10 +78,10 @@ data class CutsceneCollectionVO(
  * 묶음 보상을 받은 결과.
  *
  * @property coinQuantity 받은 코인(이미 받았으면 처음 받은 수).
- * @property balance 지금 보유 코인.
+ * @property balance 지금 보유 코인. 서버가 비워 보내면 0과 구분되게 null이다.
  */
 data class CutsceneBundleRewardVO(
     val bundle: CutsceneBundle,
     val coinQuantity: Int = 0,
-    val balance: Long = 0L,
+    val balance: Long? = null,
 )
