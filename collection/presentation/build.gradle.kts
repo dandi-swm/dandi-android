@@ -60,6 +60,7 @@ dependencies {
     implementation(project(":collection:domain"))
     implementation(project(":collection:entity"))
     implementation(project(":common:presentation"))
+    implementation(project(":home:domain"))
 
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
