@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dandi.nyummy.common.presentation.R as CommonR
 import com.dandi.nyummy.common.presentation.coachmark.coachMarkTarget
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyBottomCta
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyCircularProgress
@@ -206,7 +207,7 @@ private fun MailItemsContent(
             } else if (items.isLoadFailed) {
                 NyummyStateSurface.Error(
                     voice = stringResource(R.string.mailbox_load_failed_voice),
-                    message = stringResource(R.string.mailbox_load_failed_message),
+                    message = stringResource(CommonR.string.msg_try_again_later),
                     retry = NyummyStateAction(stringResource(R.string.mailbox_load_retry)) { onIntent(MailboxIntent.RetryLoad) },
                     modifier = Modifier.align(Alignment.Center),
                 )
