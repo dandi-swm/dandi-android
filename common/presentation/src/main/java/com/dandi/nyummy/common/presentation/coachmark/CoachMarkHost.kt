@@ -99,6 +99,6 @@ object MainCoachMarkKeys {
     /** 가운데 식사 기록(카메라) 버튼. */
     val MealRecord = CoachMarkKey("main.mealRecord")
 
-    /** 마이룸 탭. */
+    /** 홈의 마이룸 버튼. 키 이름은 하단 탭이던 때 그대로 둔다. */
     val MyRoomTab = CoachMarkKey("main.myRoomTab")
 }

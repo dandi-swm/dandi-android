@@ -62,6 +62,9 @@ dependencies {
     implementation(project(":cat:entity"))
     implementation(project(":mailbox:domain"))
     implementation(project(":meal:domain"))
+    // 튜토리얼 건너뛰기로 튜토리얼 식사가 접수되면 하단 탭 컬렉션 빨간 점을 켠다.
+    implementation(project(":collection:domain"))
+    testImplementation(testFixtures(project(":collection:domain")))
     implementation(project(":shop:domain"))
     implementation(project(":room:domain"))
     implementation(project(":settings:domain"))

@@ -1,5 +1,8 @@
 package com.dandi.nyummy.home.presentation
 
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
+import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigHelper
+import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigKey
 import com.dandi.nyummy.cat.domain.CatBrain
 import com.dandi.nyummy.cat.domain.CatLineRepository
 import com.dandi.nyummy.cat.domain.CatRepository
@@ -13,8 +16,12 @@ import com.dandi.nyummy.cat.entity.CatMotionVO
 import com.dandi.nyummy.cat.entity.CatState
 import com.dandi.nyummy.cat.entity.SpriteClipVO
 import com.dandi.nyummy.cat.entity.SpriteFrameVO
+import com.dandi.nyummy.collection.domain.RecordingCutsceneCollectionRepository
+import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
 import com.dandi.nyummy.common.domain.analytics.AnalyticsEvent
 import com.dandi.nyummy.common.domain.analytics.AnalyticsHelper
+import com.dandi.nyummy.common.domain.error.HttpResponseException
+import com.dandi.nyummy.common.domain.error.HttpResponseStatus
 import com.dandi.nyummy.common.domain.helper.CompanionMemoryHelper
 import com.dandi.nyummy.common.domain.helper.DeviceHelper
 import com.dandi.nyummy.common.domain.helper.MessageHelper
@@ -109,12 +116,19 @@ class HomeViewModelTest {
         override suspend fun claim(event: CoinChargeEventVO, coinPackageId: Long): CoinChargeGrantVO = error("홈은 지급하지 않는다")
     }
 
+    /** 처음 얻은 컷신을 알린 id만 기록한다. */
+    private val acquiredCutscenes = RecordingCutsceneCollectionRepository()
+
     private val state get() = viewModel.uiState.value
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = HomeViewModel(
+        viewModel = newViewModel()
+    }
+
+    private fun newViewModel(collectionEnabled: Boolean = true): HomeViewModel =
+        HomeViewModel(
             navigationHelper = navigationHelper,
             getHomeSummary = GetHomeSummaryUseCase(
                 repository = homeRepository,
@@ -153,6 +167,7 @@ class HomeViewModelTest {
                 navigationHelper = navigationHelper,
                 ttiHelper = FakeTTIHelper,
             ),
+            notifyCutsceneAcquired = NotifyCutsceneAcquiredUseCase(acquiredCutscenes),
             getHomeNotices = GetHomeNoticesUseCase(
                 repository = homeRepository,
                 deviceHelper = object : DeviceHelper {
@@ -163,8 +178,8 @@ class HomeViewModelTest {
             closeHomeNotice = CloseHomeNoticeUseCase(repository = homeRepository),
             getCoinChargeNotice = GetCoinChargeNoticeUseCase(GetCoinChargeOfferUseCase(coinChargeRepository, coinChargeTracker)),
             coinChargeTracker = coinChargeTracker,
+            cutsceneCollectionFeature = cutsceneCollectionFeatureOf(collectionEnabled),
         )
-    }
 
     @After
     fun tearDown() {
@@ -183,6 +198,12 @@ class HomeViewModelTest {
         homeRepository.next = { summary }
         viewModel.onIntent(HomeIntent.ScreenResumed)
         advanceUntilIdle()
+    }
+
+    @Test
+    fun `도감 스위치가 켜졌을 때만 홈에 마이룸 버튼을 띄운다`() {
+        assertTrue(viewModel.uiState.value.showsMyRoomButton)
+        assertFalse(newViewModel(collectionEnabled = false).uiState.value.showsMyRoomButton)
     }
 
     @Test
@@ -483,7 +504,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `우편함 단계를 마치고 돌아오면 마이룸 탭을 가리킨다`() = runTest(testDispatcher) {
+    fun `우편함 단계를 마치고 돌아오면 마이룸 버튼을 가리킨다`() = runTest(testDispatcher) {
         tutorialHelper.startAfterMeal()
         tutorialHelper.completeBeforeRoomTab()
 
@@ -545,7 +566,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `마이룸 탭 단계에서 건너뛰면 남은 안내는 꾸미기와 건강 이야기뿐이다`() = runTest(testDispatcher) {
+    fun `마이룸 버튼 단계에서 건너뛰면 남은 안내는 꾸미기와 건강 이야기뿐이다`() = runTest(testDispatcher) {
         tutorialHelper.startAfterMeal()
         tutorialHelper.completeBeforeRoomTab()
         resumeWith(afterTutorialMeal)
@@ -564,6 +585,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, mealRepository.tutorialMealCount)
+        assertEquals(listOf(1), acquiredCutscenes.ids)
         assertNull(state.tutorial)
         assertNull(state.tutorialSkipConfirm)
         assertEquals(0, state.healthStory?.page)
@@ -580,6 +602,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(0, mealRepository.tutorialMealCount)
+        assertEquals(emptyList<Int>(), acquiredCutscenes.ids)
         assertEquals(setOf(TutorialStep.HEALTH_STORY), tutorialHelper.pending)
     }
 
@@ -593,6 +616,7 @@ class HomeViewModelTest {
 
         resumeWith(beforeTutorialMeal)
 
+        assertEquals(emptyList<Int>(), acquiredCutscenes.ids)
         assertNull(state.tutorial)
         assertEquals(0, state.healthStory?.page)
     }
@@ -626,7 +650,36 @@ class HomeViewModelTest {
         assertFalse(tutorialHelper.mealRequired)
         assertTrue(tutorialHelper.pending.isEmpty())
         assertEquals(2, homeRepository.callCount)
+        assertEquals(listOf(1), acquiredCutscenes.ids)
         assertNull(state.healthStory)
+    }
+
+    @Test
+    fun `다시 보냈는데 서버가 이미 마쳤다고 하면 컬렉션 빨간 점을 켠다`() = runTest(testDispatcher) {
+        tutorialHelper.mealSkipped = true
+        mealRepository.tutorialMealError = HttpResponseException(
+            status = HttpResponseStatus.create(409),
+            rawCode = 409,
+            errorRequestUrl = "",
+            cause = Throwable("api.meal.tutorialAlreadyCompleted"),
+        )
+
+        resumeWith(beforeTutorialMeal)
+
+        assertFalse(tutorialHelper.mealSkipped)
+        assertEquals(listOf(1), acquiredCutscenes.ids)
+    }
+
+    @Test
+    fun `도감 스위치가 꺼져 있으면 다시 보내기에 성공해도 빨간 점을 켜지 않는다`() = runTest(testDispatcher) {
+        viewModel = newViewModel(collectionEnabled = false)
+        tutorialHelper.mealSkipped = true
+
+        resumeWith(beforeTutorialMeal)
+
+        assertEquals(1, mealRepository.tutorialMealCount)
+        assertFalse(tutorialHelper.mealSkipped)
+        assertEquals(emptyList<Int>(), acquiredCutscenes.ids)
     }
 
     @Test
@@ -638,6 +691,7 @@ class HomeViewModelTest {
 
         assertEquals(1, mealRepository.tutorialMealCount)
         assertTrue(tutorialHelper.mealSkipped)
+        assertEquals(emptyList<Int>(), acquiredCutscenes.ids)
         assertNull(state.tutorial)
         assertEquals(3, homeRepository.callCount)
     }
@@ -954,7 +1008,7 @@ class HomeViewModelTest {
             pending -= step
         }
 
-        /** 우편함 단계까지 마쳐 다음이 마이룸 탭 단계가 되게 한다. */
+        /** 우편함 단계까지 마쳐 다음이 마이룸 버튼 단계가 되게 한다. */
         suspend fun completeBeforeRoomTab() {
             complete(TutorialStep.HOME_MAIL)
             complete(TutorialStep.MAILBOX)
@@ -1166,3 +1220,15 @@ class HomeViewModelTest {
         val IMAGE_END = "end:${TimelineCategory.IMAGE_LOADED_TIME.name}"
     }
 }
+
+/** 도감 스위치를 [enabled]로 고정한 [CutsceneCollectionFeature]. */
+private fun cutsceneCollectionFeatureOf(enabled: Boolean): CutsceneCollectionFeature =
+    CutsceneCollectionFeature(
+        object : RemoteConfigHelper {
+            override suspend fun sync() = Unit
+
+            @Suppress("UNCHECKED_CAST")
+            override fun <T> get(key: RemoteConfigKey<T>): T =
+                if (key == RemoteConfigKey.CutsceneCollectionEnabled) enabled as T else key.defaultValue
+        },
+    )
