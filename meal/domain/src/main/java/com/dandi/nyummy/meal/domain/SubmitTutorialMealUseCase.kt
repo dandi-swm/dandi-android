@@ -69,6 +69,7 @@ class SubmitTutorialMealUseCase @Inject constructor(
 
     /**
      * [skip]에서 서버에 남기지 못한 것을 조용히 다시 보낸다. 서버에 남았으면(이미 마쳤다는 409 포함) true.
+     * 앞 요청이 아직 처리 중이라는 409(`api.common.requestConflict`)는 마쳤는지 알 수 없으므로 실패로 보고 표시를 둔다.
      * 홈 응답마다 불러도 되게, 마지막으로 보낸 지 [RESEND_INTERVAL]이 지났을 때만 보내고 이 인스턴스(홈 화면)에서 [MAX_RESENDS]번까지만 보낸다.
      */
     suspend fun resendSkipped(): Boolean {

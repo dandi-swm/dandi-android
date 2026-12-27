@@ -870,6 +870,60 @@ class MealRecordViewModelTest {
     }
 
     @Test
+    fun `건너뛰기 응답이 늦으면 3초까지만 기다리고 표시를 남긴 채 홈으로 간다`() = runTest(testDispatcher) {
+        tutorialHelper.mealRequired = true
+        mealRepository.tutorialGate = CompletableDeferred()
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onIntent(MealRecordIntent.TutorialSkip)
+        viewModel.onIntent(MealRecordIntent.TutorialSkipConfirmed)
+
+        advanceTimeBy(2_900L)
+        assertTrue(navigationHelper.calls.isEmpty())
+
+        advanceTimeBy(200L)
+        assertEquals(BACK_TO_HOME, navigationHelper.calls)
+        assertTrue(tutorialHelper.mealSkipped)
+        assertTrue(messageHelper.dialogs.isEmpty())
+    }
+
+    @Test
+    fun `건너뛰기 응답이 3초 안에 오면 바로 홈으로 가고 표시를 지운다`() = runTest(testDispatcher) {
+        tutorialHelper.mealRequired = true
+        val gate = CompletableDeferred<Unit>()
+        mealRepository.tutorialGate = gate
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onIntent(MealRecordIntent.TutorialSkip)
+        viewModel.onIntent(MealRecordIntent.TutorialSkipConfirmed)
+
+        advanceTimeBy(1_000L)
+        gate.complete(Unit)
+        advanceTimeBy(1L)
+
+        assertEquals(BACK_TO_HOME, navigationHelper.calls)
+        assertFalse(tutorialHelper.mealSkipped)
+    }
+
+    @Test
+    fun `건너뛰기 응답을 기다리는 동안 담기를 눌러도 요청을 더 보내거나 연출을 시작하지 않는다`() = runTest(testDispatcher) {
+        tutorialHelper.mealRequired = true
+        mealRepository.tutorialGate = CompletableDeferred()
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onIntent(MealRecordIntent.TutorialSkip)
+        viewModel.onIntent(MealRecordIntent.TutorialSkipConfirmed)
+        advanceTimeBy(1_000L)
+
+        viewModel.onIntent(MealRecordIntent.ClickSubmit)
+        advanceUntilIdle()
+
+        assertEquals(1, mealRepository.tutorialCount)
+        assertTrue(viewModel.uiState.value.phase is MealCameraPhase.Captured)
+        assertEquals(BACK_TO_HOME, navigationHelper.calls)
+    }
+
+    @Test
     fun `건너뛰기는 요청이 실패해도 성공했을 때와 같은 분석 이벤트를 한 번씩만 남긴다`() = runTest(testDispatcher) {
         fun skipAndGetEvents(error: Exception?): List<AnalyticsEvent> {
             analytics.events.clear()
@@ -1052,8 +1106,12 @@ class MealRecordViewModelTest {
         var tutorialCount = 0
         var tutorialError: Exception? = null
 
+        /** 값이 있으면 이 값이 채워질 때까지 튜토리얼 식사 응답을 미룬다. */
+        var tutorialGate: CompletableDeferred<Unit>? = null
+
         override suspend fun createTutorialMeal() {
             tutorialCount++
+            tutorialGate?.await()
             tutorialError?.let { throw it }
         }
     }
