@@ -44,6 +44,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -62,6 +63,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -71,9 +73,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dandi.nyummy.common.presentation.cat.catNameStringResource
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyButton
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyButtonSize
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummySpinner
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyCircularProgress
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyFoodIcon
-import com.dandi.nyummy.common.presentation.designsystem.component.NyummySpinner
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyText
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyTopBar
 import com.dandi.nyummy.common.presentation.designsystem.foundation.nyummyClickable
@@ -188,7 +190,7 @@ internal fun MealDetailV2Screen(
         )
     }
     uiState.foodSheet?.let { sheet ->
-        MealFoodEditSheet(sheet = sheet, isSaving = uiState.isSavingFoods, onIntent = onIntent)
+        MealFoodEditSheet(sheet = sheet, isSaving = uiState.isSavingFoods, canClose = uiState.canCloseFoodInput, onIntent = onIntent)
     }
 }
 
@@ -227,6 +229,13 @@ private fun MealDetailV2Content(
                 verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s20),
             ) {
                 MealHead(meta = mealMetaOf(meal), name = name, onEditName = { onIntent(MealDetailV2Intent.ClickEditName) })
+                if (uiState.showsClaimCutscene) {
+                    ClaimCutsceneCard(
+                        isClaiming = uiState.isClaimingCutscene,
+                        enabled = uiState.canClaimCutscene,
+                        onClick = { onIntent(MealDetailV2Intent.ClickClaimCutscene) },
+                    )
+                }
                 FoodsSection(
                     foods = uiState.foods,
                     canEdit = uiState.canEditFoods,
@@ -244,6 +253,8 @@ private fun MealDetailV2Content(
                     feedback = uiState.feedback,
                     onIntent = { it.toV2Intent()?.let(onIntent) },
                     revealBottom = { scrollState.scrollToBottomIgnoringUser() },
+                    // 받기 카드가 있으면 그 카드를 밀어내지 않게 평가 카드가 뜰 때는 내리지 않는다. 별점을 누른 뒤 펼친 부분으로는 내린다.
+                    revealOnAppear = !uiState.showsClaimCutscene,
                 )
             }
         }
@@ -255,6 +266,7 @@ private fun MealDetailV2Content(
         )
         FloatingDeleteButton(
             onClick = { onIntent(MealDetailV2Intent.ClickDelete) },
+            enabled = uiState.canDelete,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
@@ -466,6 +478,11 @@ private fun ReorderableFoodList(
             ) { value, _ -> released.offset = value }
             if (drag === released) drag = null
         }
+    }
+
+    // 끄는 중에 고치기가 막히면 손잡이의 입력이 사라져 끌기가 끝났다는 신호가 오지 않는다. 취소로 끝내 줄을 제자리에 돌린다.
+    LaunchedEffect(canEdit, canReorder) {
+        if (!canEdit || !canReorder) drag?.takeIf { !it.isReleased }?.let { release(it, isCancelled = true) }
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s8)) {
@@ -777,6 +794,55 @@ private fun AddFoodInput(
         )
     }
 }
+
+/**
+ * 이 식사의 컷신을 받는 카드. 식사 이름 아래, 사진 속 음식 위에 둔다(흰 바탕, 브랜드 옅은 테두리, 안내 한 줄과 꽉 찬 버튼).
+ * 보내는 동안 버튼을 잠그고 가운데에 진행 표시를 단다. 카드 크기는 그대로다. 실패는 스낵바로 알리고 카드는 남는다.
+ */
+@Composable
+private fun ClaimCutsceneCard(isClaiming: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(NyummyTheme.radius.m)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(NyummyTheme.colors.bg.surface, shape)
+            .border(NyummyTheme.borderWidth.hairline, NyummyTheme.colors.border.brandSubtle, shape)
+            .padding(NyummyTheme.spacing.s16),
+        verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s12),
+    ) {
+        NyummyText(
+            text = stringResource(R.string.history_detail_v2_cutscene_waiting),
+            // 일본어 큰 글자에서 낱말 가운데가 끊기지 않게 도감 상세 안내 글과 같은 줄바꿈을 쓴다.
+            style = NyummyTheme.typography.bodyM.copy(lineBreak = PhraseLineBreak),
+            color = NyummyTheme.colors.content.primary,
+        )
+        // 받는 중에는 확정 디자인대로 글을 투명하게 두고 가운데에 진행 표시를 단다(버튼 높이는 그대로다).
+        // 화면 읽기는 버튼의 상태로 "불러오는 중"을 읽는다.
+        val claimingDescription = stringResource(R.string.history_detail_v2_cutscene_claiming)
+        val watchLabel = stringResource(R.string.history_detail_v2_cutscene_watch)
+        NyummyButton(
+            text = watchLabel,
+            onClick = onClick,
+            enabled = enabled,
+            showsProgress = isClaiming,
+            modifier = Modifier
+                .fillMaxWidth()
+                // 받는 중에는 글을 투명하게 두어 접근성 목록에서 빠질 수 있으므로 버튼 이름을 직접 준다.
+                .semantics {
+                    if (isClaiming) {
+                        contentDescription = watchLabel
+                        stateDescription = claimingDescription
+                    }
+                }
+                .testTag(MealDetailV2ClaimCutsceneTag),
+        )
+    }
+}
+
+private val PhraseLineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)
+
+/** 컷신 받기 버튼. */
+const val MealDetailV2ClaimCutsceneTag = "meal_detail_v2_claim_cutscene"
 
 /** 인분 표기. 1.0은 "1", 1.5는 "1.5". */
 internal fun portionLabelOf(portion: Double): String =
