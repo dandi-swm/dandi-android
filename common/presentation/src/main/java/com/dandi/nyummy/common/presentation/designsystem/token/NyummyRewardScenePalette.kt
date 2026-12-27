@@ -36,6 +36,12 @@ object NyummyRewardScenePalette {
     val LightAmber = Color(0xFFE89822)
     val LightBrown = Color(0xFFAA600E)
 
+    /** 상자 등급이 오를 때 상자 뒤에서 번지는 빛. */
+    val UpgradeSilverCenter = Color(0xFFFFF8E0)
+    val UpgradeSilverMiddle = Color(0xFFD2E4FF)
+    val UpgradeGoldCenter = Color(0xFFFFF4C6)
+    val UpgradeGoldMiddle = Color(0xFFFFCE56)
+
     /** 코인 옆면. */
     val CoinRimDark = Color(0xFF784806)
     val CoinRimGold = Color(0xFFF4C444)
