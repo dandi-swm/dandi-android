@@ -228,7 +228,7 @@ private val SoftShadow = SceneShadow(Palette.TextShadow.copy(alpha = 0.4f), y = 
 
 /** 그림을 모두 읽으면 [ids] 순서대로 준다. 처음 그리는 순간 멈칫하지 않게 미리 화면 메모리에 올려 둔다. */
 @Composable
-fun rememberSceneImages(ids: List<Int>): List<ImageBitmap>? {
+internal fun rememberSceneImages(ids: List<Int>): List<ImageBitmap>? {
     val resources = LocalContext.current.resources
     val images by produceState<List<ImageBitmap>?>(null, ids) {
         value = withContext(Dispatchers.IO) {

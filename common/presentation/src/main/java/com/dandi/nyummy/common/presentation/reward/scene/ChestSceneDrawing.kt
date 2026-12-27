@@ -38,7 +38,6 @@ class ChestImages(
 fun DrawScope.chestScene(
     motion: ChestSceneMotion,
     images: ChestImages?,
-    isRare: Boolean,
     metrics: SceneMetrics,
     time: Float,
 ) {
@@ -55,14 +54,14 @@ fun DrawScope.chestScene(
         scale(zoom, zoom, Offset(CenterX, pivotY))
     }) {
         floorPool(CenterX, floorY + 8f, 278f, 84f, dim, gold)
-        if (images != null) chestAndCoins(motion, images, isRare, metrics, floorY, time)
+        if (images != null) chestAndCoins(motion, images, metrics, floorY, time)
     }
 
     val amount = motion.amount.run { Out.transform(progress(time, start, start + 0.1f)) }
     if (amount > 0f) {
         glow(
             CenterX, motion.amountTop + 42f, 155f, 62f,
-            0f to Palette.LightGold.copy(alpha = amount * if (isRare) 0.24f else 0.17f),
+            0f to Palette.LightGold.copy(alpha = amount * motion.light.amount),
             1f to Palette.LightDeepGold.copy(alpha = 0f),
         )
     }
@@ -71,7 +70,6 @@ fun DrawScope.chestScene(
 private fun DrawScope.chestAndCoins(
     motion: ChestSceneMotion,
     images: ChestImages,
-    isRare: Boolean,
     metrics: SceneMetrics,
     floorY: Float,
     time: Float,
@@ -88,9 +86,9 @@ private fun DrawScope.chestAndCoins(
         CenterX, floorY + 4f, size * 0.78f * lerp(1.22f, 1f, near) * pose.scaleX * 0.62f, 24f * lerp(1.18f, 1f, near) * 0.85f,
         lerp(0.12f, 0.5f, near * near),
     )
-    val floorGold = if (opened) inner * (if (isRare) 0.92f else 0.72f) else seam * (if (isRare) 0.44f else 0.34f)
+    val floorGold = if (opened) inner * motion.light.floorOpened else seam * motion.light.floorClosed
     glow(
-        CenterX, floorY + 8f, size * (if (isRare) 1.3f else 1.15f), if (isRare) 72f else 62f,
+        CenterX, floorY + 8f, size * motion.light.floorWidth, motion.light.floorHeight,
         0f to Palette.LightYellow.lit(floorGold * 0.48f),
         0.45f to Palette.LightDeepGold.lit(floorGold * 0.2f),
         1f to Palette.LightDeepGold.copy(alpha = 0f),
@@ -101,9 +99,9 @@ private fun DrawScope.chestAndCoins(
         return
     }
     val mouthY = pose.bottomY - size * 0.34f
-    mouthLight(motion, isRare, mouthY, motion.coneGlow.at(time))
+    mouthLight(motion, mouthY, motion.coneGlow.at(time))
     openChest(motion, images, pose, inner, time)
-    lightMotes(time - motion.ajarEnd, CenterX, mouthY - 16f, if (isRare) 0.9f else 0.78f)
+    lightMotes(time - motion.ajarEnd, CenterX, mouthY - 16f, motion.light.motes)
 
     // 막 솟은 코인은 상자 앞면 뒤에, 그 뒤로는 모두 앞에 그린다. 작은(먼) 코인부터 그린다.
     val coins = motion.coins.sortedBy { it.size }.mapNotNull { motion.coinPose(it, time, mouthY, metrics.walletY) }
@@ -161,9 +159,9 @@ private fun DrawScope.seamLine(color: Color, side: Float, outer: Float, inner: F
     drawLine(color, Offset(side * outer, y - 1f), Offset(side * inner, y + 2f), width, StrokeCap.Round)
 
 /** 상자 입구에서 위로 번지는 빛. */
-private fun DrawScope.mouthLight(motion: ChestSceneMotion, isRare: Boolean, mouthY: Float, strength: Float) {
+private fun DrawScope.mouthLight(motion: ChestSceneMotion, mouthY: Float, strength: Float) {
     glow(
-        CenterX, mouthY - 125f, motion.chestSize * (if (isRare) 1.24f else 1.05f), if (isRare) 250f else 220f,
+        CenterX, mouthY - 125f, motion.chestSize * motion.light.coneWidth, motion.light.coneHeight,
         0f to Palette.LightYellow.lit(strength * 0.38f),
         0.45f to Palette.LightDeepGold.lit(strength * 0.16f),
         1f to Palette.LightDeepGold.copy(alpha = 0f),

@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -30,7 +29,7 @@ import com.dandi.nyummy.common.presentation.designsystem.token.NyummyRewardScene
 import com.dandi.nyummy.common.presentation.reward.RewardStageWindowEffect
 import com.dandi.nyummy.common.presentation.reward.scene.BackOut
 import com.dandi.nyummy.common.presentation.reward.scene.BundleChestMotion
-import com.dandi.nyummy.common.presentation.reward.scene.ChestImages
+import com.dandi.nyummy.common.presentation.reward.scene.ChestGrade
 import com.dandi.nyummy.common.presentation.reward.scene.ChestSceneMotion
 import com.dandi.nyummy.common.presentation.reward.scene.Out
 import com.dandi.nyummy.common.presentation.reward.scene.RareChestMotion
@@ -46,8 +45,8 @@ import com.dandi.nyummy.common.presentation.reward.scene.WalletX
 import com.dandi.nyummy.common.presentation.reward.scene.balanceAt
 import com.dandi.nyummy.common.presentation.reward.scene.chestScene
 import com.dandi.nyummy.common.presentation.reward.scene.lerp
+import com.dandi.nyummy.common.presentation.reward.scene.rememberChestImages
 import com.dandi.nyummy.common.presentation.reward.scene.rememberSceneClock
-import com.dandi.nyummy.common.presentation.reward.scene.rememberSceneImages
 import com.dandi.nyummy.common.presentation.reward.scene.reveal
 import com.dandi.nyummy.common.presentation.reward.scene.textStyle
 import com.dandi.nyummy.common.presentation.reward.scene.walletScaleAt
@@ -74,7 +73,7 @@ internal fun CollectionClaimedStage(
         RewardStageWindowEffect()
         val isRare = progress.isRare
         val motion = if (isRare) RareChestMotion else BundleChestMotion
-        val images = rememberSceneImages(if (isRare) GoldChest else SilverChest)?.toChestImages()
+        val images = rememberChestImages(if (isRare) ChestGrade.Gold else ChestGrade.Silver)
         val clock = rememberSceneClock(motion.endSec, ready = images != null, haptics = if (isRare) RareHaptics else BundleHaptics)
         val coins = progress.rewardCoinQuantity
         val bundleName = stringResource(progress.bundle.nameRes)
@@ -88,7 +87,7 @@ internal fun CollectionClaimedStage(
             },
             buttonText = stringResource(R.string.collection_continue),
             onButtonClick = onContinue,
-            draw = { metrics, time -> chestScene(motion, images, isRare, metrics, time) },
+            draw = { metrics, time -> chestScene(motion, images, metrics, time) },
         ) { metrics ->
             if (balance != null) Wallet(clock, motion, metrics, from = walletStart(balance, coins), to = balance)
             SceneSlot(metrics, top = HeadlineTop, height = HeadlineHeight, margin = HeadlineMargin) {
@@ -171,37 +170,6 @@ private const val WalletIcon = 24f
 private const val HeadlineTop = 138f
 private const val HeadlineHeight = 70f
 private const val HeadlineMargin = 32f
-
-private val SilverChest = listOf(
-    CommonR.drawable.nyummy_chest_silver_closed,
-    CommonR.drawable.nyummy_chest_silver_body_front,
-    CommonR.drawable.nyummy_chest_silver_cavity_back,
-    CommonR.drawable.nyummy_chest_silver_cavity_mask,
-    CommonR.drawable.nyummy_chest_silver_lid_ajar,
-    CommonR.drawable.nyummy_chest_silver_lid_mid,
-    CommonR.drawable.nyummy_chest_silver_lid_mid_mask,
-    CommonR.drawable.nyummy_chest_silver_lid_wide,
-    CommonR.drawable.nyummy_chest_silver_lid_wide_mask,
-    CommonR.drawable.nyummy_chest_coins_bed,
-    CommonR.drawable.nyummy_chest_coin,
-)
-
-private val GoldChest = listOf(
-    CommonR.drawable.nyummy_chest_gold_closed,
-    CommonR.drawable.nyummy_chest_gold_body_front,
-    CommonR.drawable.nyummy_chest_gold_cavity_back,
-    CommonR.drawable.nyummy_chest_gold_cavity_mask,
-    CommonR.drawable.nyummy_chest_gold_lid_ajar,
-    CommonR.drawable.nyummy_chest_gold_lid_mid,
-    CommonR.drawable.nyummy_chest_gold_lid_mid_mask,
-    CommonR.drawable.nyummy_chest_gold_lid_wide,
-    CommonR.drawable.nyummy_chest_gold_lid_wide_mask,
-    CommonR.drawable.nyummy_chest_coins_bed,
-    CommonR.drawable.nyummy_chest_coin,
-)
-
-private fun List<ImageBitmap>.toChestImages() =
-    ChestImages(this[0], this[1], this[2], this[3], this[4], this[5], this[6], this[7], this[8], this[9], this[10])
 
 // 착지, 들썩임, 열림, 코인 흡수, 받은 수가 자리 잡는 때.
 private val BundleHaptics = listOf(

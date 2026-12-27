@@ -39,6 +39,26 @@ class SceneCoin(
 )
 
 /**
+ * 상자 장면의 빛. 세기는 0..1, 너비는 상자 크기의 배수, 높이는 pt다.
+ *
+ * @property amount 받은 수 뒤의 빛 세기
+ * @property floorClosed 닫힌 동안 바닥에 비치는 빛 세기. [floorOpened]는 열린 뒤다
+ * @property coneWidth 상자 입구에서 위로 번지는 빛의 너비. [coneHeight]는 높이다
+ * @property motes 빛 알갱이 세기
+ */
+@Immutable
+class ChestLight(
+    val amount: Float,
+    val floorClosed: Float,
+    val floorOpened: Float,
+    val floorWidth: Float,
+    val floorHeight: Float,
+    val coneWidth: Float,
+    val coneHeight: Float,
+    val motes: Float,
+)
+
+/**
  * 상자 장면의 동작 값. 시각은 초, 길이는 390×844 화면의 pt다. iOS 앱과 같은 값이라 한쪽만 바꾸지 않는다.
  *
  * @property chestBottom 상자 그림에서 바닥이 있는 높이(0..1). [hinge] 뚜껑 경첩, [seam] 뚜껑과 몸통 틈도 같은 비율이다
@@ -78,6 +98,7 @@ class ChestSceneMotion(
     val streamStagger: Float,
     val stream: Float,
     val coins: List<SceneCoin>,
+    val light: ChestLight,
     val shake: CameraShake? = null,
     val goldWash: Track? = null,
 )
@@ -166,6 +187,10 @@ val BundleChestMotion = ChestSceneMotion(
         SceneCoin(0.028f, 32f, 281f, 373f, 48f, 11f, 82f, 0.16f, 1.12f, 9),
         SceneCoin(0.056f, -24f, 113f, 317f, 46f, -10f, 88f, -0.14f, 1.18f, 10),
         SceneCoin(0.082f, 4f, 203f, 268f, 52f, 3f, 95f, -0.05f, 1.06f, 11),
+    ),
+    light = ChestLight(
+        amount = 0.17f, floorClosed = 0.34f, floorOpened = 0.72f, floorWidth = 1.15f,
+        floorHeight = 62f, coneWidth = 1.05f, coneHeight = 220f, motes = 0.78f,
     ),
 )
 
@@ -268,5 +293,9 @@ val RareChestMotion = ChestSceneMotion(
         SceneCoin(0.094f, 18f, 300f, 398f, 44f, 10f, 88f, 0.22f, 1.12f, 17),
         SceneCoin(0.044f, -36f, 62f, 410f, 54f, -14f, 116f, -0.22f, 0.95f, 18),
         SceneCoin(0.086f, 34f, 316f, 350f, 56f, 14f, 126f, 0.19f, 0.9f, 19),
+    ),
+    light = ChestLight(
+        amount = 0.24f, floorClosed = 0.44f, floorOpened = 0.92f, floorWidth = 1.3f,
+        floorHeight = 72f, coneWidth = 1.24f, coneHeight = 250f, motes = 0.9f,
     ),
 )
