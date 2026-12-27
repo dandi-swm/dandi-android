@@ -76,6 +76,7 @@ import kotlinx.collections.immutable.ImmutableList
  *
  * @param chest 열 상자의 등급. 상자 없이 물건만 받으면 null
  * @param mailTitle 제목 위에 작게 적는 상자 우편의 제목. 상자가 없거나 모두 받기면 빈 값이다
+ * @param title 받았을 때의 제목
  * @param rewards 받은 것. 답이 오기 전에는 null이다
  * @param failure 받지 못한 까닭. 받지 못한 것이 아니면 null이다
  */
@@ -84,6 +85,7 @@ internal fun RewardBoxOpeningDialog(
     chest: ChestGrade?,
     isClaimAll: Boolean,
     mailTitle: String,
+    title: String,
     rewards: ImmutableList<BoxRewardUiModel>?,
     failure: BoxOpeningFailure?,
     onClose: () -> Unit,
@@ -95,7 +97,7 @@ internal fun RewardBoxOpeningDialog(
     ) {
         // 도감 보상 받기와 같은 창 설정으로 바 뒤까지 무대를 편다.
         RewardStageWindowEffect()
-        RewardBoxOpening(chest, isClaimAll, mailTitle, rewards, failure, onBackChange = { onBack = it }, onClose = onClose)
+        RewardBoxOpening(chest, isClaimAll, mailTitle, title, rewards, failure, onBackChange = { onBack = it }, onClose = onClose)
     }
 }
 
@@ -104,6 +106,7 @@ private fun RewardBoxOpening(
     grade: ChestGrade?,
     isClaimAll: Boolean,
     mailTitle: String,
+    title: String,
     rewards: ImmutableList<BoxRewardUiModel>?,
     failure: BoxOpeningFailure?,
     onBackChange: (() -> Unit) -> Unit,
@@ -153,7 +156,7 @@ private fun RewardBoxOpening(
     SceneStage(
         clock = clock,
         cta = scene?.cta ?: Hidden,
-        description = rewards?.let { rewardDescription(mailTitle, it) }.orEmpty(),
+        description = rewards?.let { rewardDescription(mailTitle, title, it) }.orEmpty(),
         buttonText = stringResource(R.string.mailbox_box_open_continue),
         onButtonClick = onClose,
         draw = { stage, time ->
@@ -186,7 +189,7 @@ private fun RewardBoxOpening(
         },
         buttonBottom = if (scene?.layout?.isCompact == true) CompactButtonBottom else 52.dp,
     ) { stage ->
-        if (scene != null && rewards != null) SceneTexts(grade, mailTitle, scene, rewards, clock, stage)
+        if (scene != null && rewards != null) SceneTexts(grade, mailTitle, title, scene, rewards, clock, stage)
     }
 }
 
@@ -194,6 +197,7 @@ private fun RewardBoxOpening(
 private fun BoxScope.SceneTexts(
     grade: ChestGrade?,
     mailTitle: String,
+    title: String,
     scene: BoxScene,
     rewards: List<BoxRewardUiModel>,
     clock: SceneClock,
@@ -214,7 +218,7 @@ private fun BoxScope.SceneTexts(
     val headlineSize = if (scene.layout?.isCompact == true) CompactHeadlineSize / metrics.scale else HeadlineSize
     SceneSlot(metrics, top = scene.headlineTop, height = headlineSize * HeadlineLineHeight, margin = TextMargin) {
         SceneText(
-            text = stringResource(R.string.mailbox_box_open_title),
+            text = title,
             style = metrics.textStyle(typography.displayL, headlineSize, HeadlineLineHeight, letterSpacing = -0.25f, shadow = HeadlineShadow),
             color = Palette.Cream,
             maxLines = 1,
@@ -399,7 +403,7 @@ private fun rewardLabel(reward: BoxRewardUiModel): String = when (reward) {
 }
 
 @Composable
-private fun rewardDescription(mailTitle: String, rewards: List<BoxRewardUiModel>): String {
+private fun rewardDescription(mailTitle: String, title: String, rewards: List<BoxRewardUiModel>): String {
     // 화면에는 "+59"만 적지만 읽어 줄 때는 코인이라고 말한다.
     val labels = rewards.map { reward ->
         when (reward) {
@@ -408,7 +412,7 @@ private fun rewardDescription(mailTitle: String, rewards: List<BoxRewardUiModel>
             is BoxRewardUiModel.Item -> rewardLabel(reward)
         }
     }
-    return (listOf(mailTitle, stringResource(R.string.mailbox_box_open_title)) + labels).filter { it.isNotBlank() }.joinToString("\n")
+    return (listOf(mailTitle, title) + labels).filter { it.isNotBlank() }.joinToString("\n")
 }
 
 @Composable

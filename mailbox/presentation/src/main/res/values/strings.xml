@@ -15,8 +15,8 @@
     <string name="mailbox_load_retry">Try again</string>
 
     <string name="mailbox_box_open_title">You got a reward!</string>
+    <string name="mailbox_box_purchase_title">You got an item!</string>
     <string name="mailbox_box_open_continue">Continue</string>
-    <string name="mailbox_box_content_description">Reward box</string>
     <string name="mailbox_box_reward_coin">+%1$,d</string>
     <string name="mailbox_box_reward_item_count">%1$s ×%2$d</string>
     <string name="mailbox_box_reward_more_count">+%1$d</string>
@@ -24,6 +24,7 @@
     <string name="mailbox_box_failed_title">Couldn\'t claim the reward</string>
     <string name="mailbox_box_failed_body">Please try again in a moment.</string>
     <string name="mailbox_box_failed_confirm">OK</string>
+    <string name="mailbox_already_gone">This mail was already claimed or has expired</string>
 
     <string name="mailbox_tutorial_open_title">Shall we tap Open?</string>
     <string name="mailbox_tutorial_open_body">I wonder what\'s inside the box</string>
@@ -33,8 +34,6 @@
     <string name="mailbox_tutorial_back_body">Now go back and decorate My Room</string>
 
     <!-- 스낵바 -->
-    <string name="mailbox_already_gone">This mail was already claimed or has expired</string>
-    <string name="mailbox_claim_failed">Couldn\'t claim the reward. Please try again in a moment.</string>
     <string name="mailbox_deleted">Mail deleted</string>
     <string name="mailbox_undo">Undo</string>
     <string name="mailbox_delete_failed">Couldn\'t delete the mail. Please try again in a moment.</string>
