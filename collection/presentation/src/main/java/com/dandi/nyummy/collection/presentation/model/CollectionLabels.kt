@@ -55,6 +55,19 @@ internal val CutsceneBundle.lockedCaptionRes: Int
         CutsceneBundle.WEEKDAY -> R.string.collection_locked_weekday
     }
 
+/** 못 모은 상세의 안내 한 줄. */
+@get:StringRes
+internal val CutsceneBundle.lockedHintRes: Int
+    get() = when (this) {
+        CutsceneBundle.EVERYDAY -> R.string.collection_locked_hint_everyday
+        CutsceneBundle.MORNING -> R.string.collection_locked_hint_morning
+        CutsceneBundle.LUNCH -> R.string.collection_locked_hint_lunch
+        CutsceneBundle.DINNER -> R.string.collection_locked_hint_dinner
+        CutsceneBundle.LATE_NIGHT -> R.string.collection_locked_hint_late_night
+        CutsceneBundle.RARE -> R.string.collection_locked_hint_rare
+        CutsceneBundle.WEEKDAY -> R.string.collection_locked_hint_weekday
+    }
+
 /** 서버 컷신 id → 앱이 가진 이름(한·일·영). 서버 `name`이 비었을 때만 쓴다. */
 private val CutsceneTitles: Map<Int, Int> = mapOf(
     1 to R.string.cutscene_title_tiyot,
