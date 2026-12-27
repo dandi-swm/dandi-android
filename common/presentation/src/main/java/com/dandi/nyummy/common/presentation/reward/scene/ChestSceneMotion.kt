@@ -61,7 +61,6 @@ class ChestLight(
 /**
  * 상자 장면의 동작 값. 시각은 초, 길이는 390×844 화면의 pt다. iOS 앱과 같은 값이라 한쪽만 바꾸지 않는다.
  *
- * @property chestBottom 상자 그림에서 바닥이 있는 높이(0..1). [hinge] 뚜껑 경첩, [seam] 뚜껑과 몸통 틈도 같은 비율이다
  * @property ajarEnd 뚜껑이 살짝 열린 그림을 보이는 끝 시각. [midEnd]까지 반쯤, 그 뒤로 활짝 열린 그림이다
  * @property flight 코인이 솟았다 떨어지기 시작할 때까지. [stream]은 보유 코인까지 빨려 가는 시간이다
  */
@@ -69,9 +68,6 @@ class ChestLight(
 class ChestSceneMotion(
     val endSec: Float,
     val chestSize: Float,
-    val chestBottom: Float,
-    val hinge: Float,
-    val seam: Float,
     val amountTop: Float,
     val amountSize: Float,
     val burst: Float,
@@ -107,9 +103,6 @@ class ChestSceneMotion(
 val BundleChestMotion = ChestSceneMotion(
     endSec = 2.4f,
     chestSize = 284f,
-    chestBottom = 0.90625f,
-    hinge = 0.5332f,
-    seam = 0.618f,
     amountTop = 240f,
     amountSize = 86f,
     burst = 1f,
@@ -198,9 +191,6 @@ val BundleChestMotion = ChestSceneMotion(
 val RareChestMotion = ChestSceneMotion(
     endSec = 3f,
     chestSize = 290f,
-    chestBottom = 0.91406f,
-    hinge = 0.51758f,
-    seam = 0.598f,
     amountTop = 244f,
     amountSize = 78f,
     burst = 1.3f,

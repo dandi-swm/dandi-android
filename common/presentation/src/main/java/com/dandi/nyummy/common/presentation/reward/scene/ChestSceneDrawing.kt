@@ -16,7 +16,11 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 
-/** 상자 장면의 그림. 상자 그림 열 장은 같은 512×512 칸에 맞춰 그려져 있어 같은 자리에 겹치면 맞아떨어진다. */
+/**
+ * 상자 장면의 그림. 상자 그림 열 장은 같은 512×512 칸에 맞춰 그려져 있어 같은 자리에 겹치면 맞아떨어진다.
+ *
+ * @property bottom 그림에서 상자 바닥이 있는 높이(0..1). [hinge] 뚜껑 경첩, [seam] 뚜껑과 몸통 틈도 같은 비율이다
+ */
 class ChestImages(
     val closed: ImageBitmap,
     val bodyFront: ImageBitmap,
@@ -29,6 +33,9 @@ class ChestImages(
     val lidWideMask: ImageBitmap,
     val coinsBed: ImageBitmap,
     val coin: ImageBitmap,
+    val bottom: Float,
+    val hinge: Float,
+    val seam: Float,
 )
 
 /**
@@ -108,7 +115,7 @@ private fun DrawScope.chestAndCoins(
     val (inside, outside) = coins.partition { time < motion.burst + 0.17f && it.y > mouthY - 18f }
     inside.forEach { coin(images.coin, it) }
     withChest(pose) {
-        val top = -size * motion.chestBottom
+        val top = -size * images.bottom
         sprite(images.bodyFront, -size / 2, top, size, size)
         glow(
             0f, top + size * 0.64f, size * 0.35f, size * 0.065f,
@@ -133,10 +140,10 @@ private inline fun DrawScope.withChest(pose: ChestPose, draw: DrawScope.() -> Un
 /** 닫힌 상자. 들썩일수록 뚜껑 틈으로 빛이 새어 나온다. */
 private fun DrawScope.closedChest(motion: ChestSceneMotion, images: ChestImages, pose: ChestPose, seam: Float) = withChest(pose) {
     val size = motion.chestSize
-    val top = -size * motion.chestBottom
+    val top = -size * images.bottom
     sprite(images.closed, -size / 2, top, size, size)
     if (seam <= 0f) return@withChest
-    val y = top + size * motion.seam
+    val y = top + size * images.seam
     for (side in Sides) {
         glow(
             side * size * 0.245f, y, size * 0.2f, size * 0.072f,
@@ -178,7 +185,7 @@ private fun DrawScope.mouthLight(motion: ChestSceneMotion, mouthY: Float, streng
 private fun DrawScope.openChest(motion: ChestSceneMotion, images: ChestImages, pose: ChestPose, inner: Float, time: Float) = withChest(pose) {
     val size = motion.chestSize
     val left = -size / 2
-    val top = -size * motion.chestBottom
+    val top = -size * images.bottom
     sprite(images.cavityBack, left, top, size, size)
     maskedGlow(images.cavityMask, left, top, size, inner, focusY = 316f)
 
@@ -200,7 +207,7 @@ private fun DrawScope.openChest(motion: ChestSceneMotion, images: ChestImages, p
         time < motion.midEnd -> motion.lidMid
         else -> motion.lidWide
     }.at(time)
-    withTransform({ scale(1f, stretch, Offset(0f, top + size * motion.hinge)) }) {
+    withTransform({ scale(1f, stretch, Offset(0f, top + size * images.hinge)) }) {
         when {
             time < motion.ajarEnd -> sprite(images.lidAjar, left, top, size, size)
             time < motion.midEnd -> {
