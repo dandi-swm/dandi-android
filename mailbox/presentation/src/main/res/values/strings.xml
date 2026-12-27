@@ -12,7 +12,6 @@
     <string name="mailbox_item_empty_body">Rewards and replies will show up here</string>
     <string name="mailbox_loading">Loading</string>
     <string name="mailbox_load_failed_voice">Hmm, I couldn\'t open it</string>
-    <string name="mailbox_load_failed_message">Check your internet connection and try again.</string>
     <string name="mailbox_load_retry">Try again</string>
 
     <string name="mailbox_box_open_title">You got a reward!</string>
