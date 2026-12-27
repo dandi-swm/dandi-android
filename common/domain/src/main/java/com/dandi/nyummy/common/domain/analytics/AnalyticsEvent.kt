@@ -253,6 +253,16 @@ sealed class AnalyticsEvent(
         numberParams = mapOf(PARAM_CUTSCENE_ID to cutsceneId.toLong()),
     )
 
+    /**
+     * 식사로 새 컷신을 처음 얻었다(컷신 받기 응답의 isFirst). [bundleId]는 서버 묶음 id(EVERYDAY 등)이고,
+     * [isBundleCompleted]는 이번 획득으로 그 묶음이 다 찼는지다. 이미 가진 컷신이 나온 것은 남기지 않는다.
+     */
+    class CutsceneAcquired(cutsceneId: Int, bundleId: String, isBundleCompleted: Boolean) : AnalyticsEvent(
+        "cutscene_acquired",
+        mapOf(PARAM_BUNDLE_ID to bundleId, "bundle_completed" to isBundleCompleted.toString()),
+        mapOf(PARAM_CUTSCENE_ID to cutsceneId.toLong()),
+    )
+
     /** 묶음 보상 받기를 눌러 결과가 왔다. [result]는 success 또는 failed, [coins]는 받은 코인이다(실패면 0). */
     class CollectionRewardClaim(bundleId: String, coins: Int, result: String) : AnalyticsEvent(
         "collection_reward_claim",

@@ -1,6 +1,7 @@
 package com.dandi.nyummy.meal.presentation
 
 import androidx.lifecycle.SavedStateHandle
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.meal.entity.MealPhotoSource
 import com.dandi.nyummy.meal.entity.RewardBoxGrade
 import java.io.File
@@ -27,11 +28,15 @@ internal sealed interface MealRecordSnapshot {
     /** 서버가 기록을 받았지만 연출까지 가지 못했다. 찾은 음식을 고르던 중이거나 음식 아님 화면·인식 지연 안내를 보던 중이다. */
     data class Recorded(val photoPath: String, val photoSource: MealPhotoSource) : MealRecordSnapshot
 
-    /** 접수되어 연출까지 이어졌다. [rewardBoxGrade]는 그때 받은 보상 상자 등급이다. */
+    /**
+     * 접수되어 연출까지 이어졌다. [rewardBoxGrade]는 그때 받은 보상 상자 등급이다.
+     * [acquisition]은 서버가 알려 준 이번 컷신의 도감 결과다. 되살아난 뒤 마칠 때도 처음 얻은 컷신이면 획득 화면을 연다.
+     */
     data class Accepted(
         val photoPath: String,
         val photoSource: MealPhotoSource,
         val rewardBoxGrade: RewardBoxGrade,
+        val acquisition: MealCutsceneResultVO? = null,
     ) : MealRecordSnapshot
 
     /**
@@ -62,6 +67,7 @@ internal sealed interface MealRecordSnapshot {
             photoSource,
             MealSubmitStatus.Accepted(rewardBoxGrade),
             MealCeremonyStage.Finished,
+            acquisition = acquisition,
         )
     }
 
@@ -71,7 +77,7 @@ internal sealed interface MealRecordSnapshot {
         is Captured -> write(handle, STEP_CAPTURED, photoPath, photoSource)
         is Submitting -> write(handle, STEP_SUBMITTING, photoPath, photoSource)
         is Recorded -> write(handle, STEP_RECORDED, photoPath, photoSource)
-        is Accepted -> write(handle, STEP_ACCEPTED, photoPath, photoSource, rewardBoxGrade)
+        is Accepted -> write(handle, STEP_ACCEPTED, photoPath, photoSource, rewardBoxGrade, acquisition)
     }
 
     companion object {
@@ -80,7 +86,7 @@ internal sealed interface MealRecordSnapshot {
             MealCameraPhase.Preview -> Preview
             is MealCameraPhase.Captured -> Captured(phase.photoPath, phase.source)
             is MealCameraPhase.Ceremony -> when (val submit = phase.submit) {
-                is MealSubmitStatus.Accepted -> Accepted(phase.photoPath, phase.source, submit.rewardBoxGrade)
+                is MealSubmitStatus.Accepted -> Accepted(phase.photoPath, phase.source, submit.rewardBoxGrade, phase.acquisition)
                 else -> Submitting(phase.photoPath, phase.source)
             }
             is MealCameraPhase.FoodPick -> Recorded(phase.photoPath, phase.source)
@@ -93,6 +99,7 @@ internal sealed interface MealRecordSnapshot {
          *
          * 저장된 값이 그 단계에 모자라면 읽을 수 있는 데까지만 믿는다. 사진을 읽지 못하면 다시 찍게 하고,
          * 접수됐다는데 등급을 읽지 못하면 결과를 모르는 것([Submitting])으로 본다.
+         * 컷신 결과를 저장하기 전의 값(옛 앱이 남긴 값)은 컷신 결과 없이 읽는다.
          */
         fun readFrom(handle: SavedStateHandle): MealRecordSnapshot? {
             val step = handle.get<String>(KEY_STEP) ?: return null
@@ -107,7 +114,7 @@ internal sealed interface MealRecordSnapshot {
                 STEP_ACCEPTED ->
                     handle.get<String>(KEY_REWARD_BOX_GRADE)
                         ?.let { name -> RewardBoxGrade.entries.firstOrNull { it.name == name } }
-                        ?.let { grade -> Accepted(photoPath, photoSource, grade) }
+                        ?.let { grade -> Accepted(photoPath, photoSource, grade, readAcquisition(handle)) }
                         ?: Submitting(photoPath, photoSource)
                 else -> Preview
             }
@@ -119,17 +126,42 @@ internal sealed interface MealRecordSnapshot {
             photoPath: String? = null,
             photoSource: MealPhotoSource? = null,
             rewardBoxGrade: RewardBoxGrade? = null,
+            acquisition: MealCutsceneResultVO? = null,
         ) {
             handle[KEY_STEP] = step
             handle[KEY_PHOTO_PATH] = photoPath
             handle[KEY_PHOTO_SOURCE] = photoSource?.name
             handle[KEY_REWARD_BOX_GRADE] = rewardBoxGrade?.name
+            handle[KEY_CUTSCENE_ID] = acquisition?.cutsceneId
+            handle[KEY_CUTSCENE_BUNDLE] = acquisition?.bundleId
+            handle[KEY_CUTSCENE_FIRST] = acquisition?.isFirst
+            handle[KEY_CUTSCENE_BUNDLE_COMPLETED] = acquisition?.isBundleCompleted
+            handle[KEY_CUTSCENE_BUNDLE_COLLECTED] = acquisition?.bundleCollectedCount
+            handle[KEY_CUTSCENE_BUNDLE_TOTAL] = acquisition?.bundleTotalCount
+        }
+
+        private fun readAcquisition(handle: SavedStateHandle): MealCutsceneResultVO? {
+            val cutsceneId = handle.get<Int>(KEY_CUTSCENE_ID) ?: return null
+            return MealCutsceneResultVO(
+                cutsceneId = cutsceneId,
+                bundleId = handle.get<String>(KEY_CUTSCENE_BUNDLE).orEmpty(),
+                isFirst = handle.get<Boolean>(KEY_CUTSCENE_FIRST) ?: false,
+                isBundleCompleted = handle.get<Boolean>(KEY_CUTSCENE_BUNDLE_COMPLETED) ?: false,
+                bundleCollectedCount = handle.get<Int>(KEY_CUTSCENE_BUNDLE_COLLECTED) ?: 0,
+                bundleTotalCount = handle.get<Int>(KEY_CUTSCENE_BUNDLE_TOTAL) ?: 0,
+            )
         }
 
         private const val KEY_STEP = "meal_record_step"
         private const val KEY_PHOTO_PATH = "meal_record_photo_path"
         private const val KEY_PHOTO_SOURCE = "meal_record_photo_source"
         private const val KEY_REWARD_BOX_GRADE = "meal_record_reward_box_grade"
+        private const val KEY_CUTSCENE_ID = "meal_record_cutscene_id"
+        private const val KEY_CUTSCENE_BUNDLE = "meal_record_cutscene_bundle"
+        private const val KEY_CUTSCENE_FIRST = "meal_record_cutscene_first"
+        private const val KEY_CUTSCENE_BUNDLE_COMPLETED = "meal_record_cutscene_bundle_completed"
+        private const val KEY_CUTSCENE_BUNDLE_COLLECTED = "meal_record_cutscene_bundle_collected"
+        private const val KEY_CUTSCENE_BUNDLE_TOTAL = "meal_record_cutscene_bundle_total"
 
         private const val STEP_PREVIEW = "PREVIEW"
         private const val STEP_CAPTURED = "CAPTURED"

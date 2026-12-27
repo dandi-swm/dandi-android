@@ -23,6 +23,7 @@ class AnalyticsEventTest {
         AnalyticsEvent.CollectionView(hasNew = true, collectedCount = 12),
         AnalyticsEvent.CollectionCutsceneOpen(cutsceneId = 7, collected = true),
         AnalyticsEvent.CollectionReplay(cutsceneId = 7),
+        AnalyticsEvent.CutsceneAcquired(cutsceneId = 7, bundleId = "everyday", isBundleCompleted = false),
         AnalyticsEvent.CollectionRewardClaim(bundleId = "everyday", coins = 1_000, result = "success"),
         AnalyticsEvent.CutsceneClaim(source = "detail", result = "not_claimable"),
     )

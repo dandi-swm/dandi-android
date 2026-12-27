@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.presentation
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyTutorialLesson
 import com.dandi.nyummy.common.presentation.mvi.UiState
 import com.dandi.nyummy.meal.entity.MealPhotoSource
@@ -36,6 +37,8 @@ sealed interface MealCameraPhase {
          * 서버가 이 앱이 모르는 컷신을 골랐으면 null이고, 맛 리액션을 건너뛰고 먹었어요로 간다.
          */
         val cutscene: MealCutscene? = MealCutscene.Tiyot,
+        /** 서버가 알려 준 이번 컷신의 도감 결과. 처음 얻었으면 연출 뒤 새 컷신 획득 화면을 띄운다. 옛 서버는 null이다. */
+        val acquisition: MealCutsceneResultVO? = null,
     ) : MealCameraPhase
 
     /**
