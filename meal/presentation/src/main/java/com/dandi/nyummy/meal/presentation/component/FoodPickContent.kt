@@ -22,10 +22,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummySpinner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -79,6 +83,7 @@ fun FoodPickContent(
     onConfirmNameInput: () -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
+    showsSubmittingProgress: Boolean = false,
 ) {
     Column(
         modifier = modifier
@@ -130,16 +135,40 @@ fun FoodPickContent(
         }
         // 이름을 적는 동안에는 키보드가 버튼 자리를 차지한다. 버튼을 키보드 위로 올리면 입력 줄을 가리므로 숨긴다.
         if (!isNameInputOpen) {
-            NyummyButton(
-                text = stringResource(R.string.meal_food_pick_submit, draft.checkedCount),
-                onClick = onSubmit,
-                enabled = draft.canSubmit && !isSubmitting,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = NyummyTheme.spacing.gutter)
-                    .padding(bottom = NyummyTheme.spacing.s16)
-                    .testTag(FoodPickSubmitTag),
-            )
+                    .padding(bottom = NyummyTheme.spacing.s16),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                NyummyButton(
+                    text = stringResource(R.string.meal_food_pick_submit, draft.checkedCount),
+                    onClick = onSubmit,
+                    enabled = draft.canSubmit && !isSubmitting,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(FoodPickSubmitTag),
+                )
+                // 도감 스위치가 꺼졌으면 컷신을 받지 않아 금방 끝나므로, 지금 출시된 앱처럼 진행 표시 자리를 두지 않는다.
+                if (showsSubmittingProgress) {
+                    // 보내고 컷신을 받는 동안(최대 몇 초) 회색 버튼만 있으면 멈춘 것처럼 보여 진행 표시를 단다.
+                    // 화면 읽기가 초점을 옮기지 않아도 "보내는 중"을 읽게 알림 영역으로 둔다. 누르는 순간 새로 만들면 읽지 않을 수 있어
+                    // 알림 상자는 처음부터 진행 표시 크기로 두고, 도는 그림은 보내는 동안만 넣는다(투명한 그림이 늘 돌지 않게).
+                    val submittingDescription = stringResource(R.string.meal_food_pick_submitting)
+                    Box(
+                        modifier = Modifier
+                            .padding(end = NyummyTheme.spacing.s16)
+                            .size(SubmittingSpinnerSize)
+                            .semantics {
+                                liveRegion = LiveRegionMode.Polite
+                                if (isSubmitting) contentDescription = submittingDescription
+                            },
+                    ) {
+                        if (isSubmitting) NyummySpinner(contentDescription = null)
+                    }
+                }
+            }
         }
     }
 }
@@ -302,6 +331,9 @@ private val AddIconSize = 16.dp
 private val DashStrokeWidth = 1.dp
 private val DashLength = 4.dp
 private val DashGap = 3.dp
+
+/** 보내는 중 진행 표시(NyummySpinner)와 같은 크기. 알림 상자가 처음부터 이 크기를 차지한다. */
+private val SubmittingSpinnerSize = 36.dp
 
 private val previewFoods = listOf("밥", "된장찌개", "불고기", "시금치나물", "배추김치").mapIndexed { index, name ->
     FoundFoodVO(mealFoodId = index + 1L, name = name)

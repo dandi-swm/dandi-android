@@ -139,6 +139,7 @@
     <string name="meal_food_pick_add_confirm">追加</string>
     <string name="meal_food_pick_add_hint">食べ物の名前を書くと栄養も一緒に分析します</string>
     <string name="meal_food_pick_submit">%1$d個持っていく</string>
+    <string name="meal_food_pick_submitting">送信中</string>
     <string name="meal_food_pick_checked">選択中</string>
     <string name="meal_food_pick_unchecked">未選択</string>
     <string name="meal_food_pick_load_failed">食べ物リストを読み込めませんでした</string>
