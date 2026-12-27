@@ -10,6 +10,10 @@
     <string name="mailbox_item_claim_all">ごほうびをすべて受け取る</string>
     <string name="mailbox_item_empty_title">届いたアイテムはありません</string>
     <string name="mailbox_item_empty_body">ごほうびや返信が届くとここに表示されます</string>
+    <string name="mailbox_loading">読み込み中</string>
+    <string name="mailbox_load_failed_voice">あれ、開けませんでした</string>
+    <string name="mailbox_load_failed_message">インターネット接続を確認して、もう一度お試しください。</string>
+    <string name="mailbox_load_retry">もう一度試す</string>
 
     <string name="mailbox_box_open_title">ごほうびを受け取りました！</string>
     <string name="mailbox_box_open_continue">続ける</string>

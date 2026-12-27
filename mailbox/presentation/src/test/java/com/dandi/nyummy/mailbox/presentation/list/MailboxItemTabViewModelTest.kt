@@ -52,6 +52,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MailboxItemTabViewModelTest {
@@ -83,6 +84,67 @@ class MailboxItemTabViewModelTest {
         val items = viewModel.uiState.value.items
         assertEquals(listOf(1L, 2L), items.mails.map { it.mailId })
         assertTrue(items.hasUnclaimed)
+    }
+
+    @Test
+    fun `첫 목록을 불러오지 못하면 빈 화면이 아니라 다시 시도를 보인다`() = runTest(testDispatcher) {
+        repository.mailsOverride = { throw IOException("offline") }
+
+        val items = loadedViewModel().uiState.value.items
+
+        assertTrue(items.isLoadFailed)
+        assertFalse(items.isEmpty)
+    }
+
+    @Test
+    fun `다시 시도를 여러 번 눌러도 요청은 하나고 읽는 동안에는 안내를 내린다`() = runTest(testDispatcher) {
+        repository.mailsOverride = { throw IOException("offline") }
+        val viewModel = loadedViewModel()
+        val response = CompletableDeferred<MailPageVO>()
+        repository.mailsOverride = { response.await() }
+
+        repeat(3) { viewModel.onIntent(MailboxIntent.RetryLoad) }
+        runCurrent()
+
+        assertEquals(2, repository.mailRequests.size)
+        assertFalse(viewModel.uiState.value.items.isLoadFailed)
+        assertFalse(viewModel.uiState.value.items.isLoaded)
+
+        response.complete(MailPageVO(mails = listOf(mail(1))))
+        advanceUntilIdle()
+
+        assertEquals(listOf(1L), viewModel.uiState.value.items.mails.map { it.mailId })
+        assertFalse(viewModel.uiState.value.items.isLoadFailed)
+    }
+
+    @Test
+    fun `다시 시도도 실패하면 다시 시도를 또 보인다`() = runTest(testDispatcher) {
+        repository.mailsOverride = { throw IOException("offline") }
+        val viewModel = loadedViewModel()
+
+        viewModel.onIntent(MailboxIntent.RetryLoad)
+        advanceUntilIdle()
+
+        assertEquals(2, repository.mailRequests.size)
+        assertTrue(viewModel.uiState.value.items.isLoadFailed)
+    }
+
+    @Test
+    fun `목록이 보이는데 다시 읽기나 다음 묶음이 실패하면 목록을 그대로 둔다`() = runTest(testDispatcher) {
+        repository.mailPage = MailPageVO(mails = listOf(mail(1), mail(2)), nextCursor = 2)
+        val viewModel = loadedViewModel()
+        repository.mailsOverride = { throw IOException("offline") }
+
+        listOf(MailboxIntent.ReachMailListEnd, MailboxIntent.ScreenResumed).forEach { intent ->
+            viewModel.onIntent(intent)
+            advanceUntilIdle()
+
+            val items = viewModel.uiState.value.items
+            assertEquals(listOf(1L, 2L), items.mails.map { it.mailId })
+            assertFalse(items.isLoadFailed)
+            assertFalse(items.isLoadingMore)
+        }
+        assertEquals(3, repository.mailRequests.size)
     }
 
     @Test

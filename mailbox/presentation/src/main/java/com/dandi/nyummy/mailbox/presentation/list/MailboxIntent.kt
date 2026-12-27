@@ -10,6 +10,9 @@ sealed interface MailboxIntent : MviIntent {
 
     data object ClickBack : MailboxIntent
 
+    /** 첫 목록을 불러오지 못한 화면에서 다시 시도를 눌렀다. */
+    data object RetryLoad : MailboxIntent
+
     /** 목록 끝에 가까워졌다. 다음 묶음이 있으면 읽는다. */
     data object ReachMailListEnd : MailboxIntent
 
