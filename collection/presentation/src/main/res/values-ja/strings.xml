@@ -47,6 +47,10 @@
     <string name="collection_locked_hint_weekday">週末の9時〜14時、または月曜・金曜に記録すると会えます。</string>
     <string name="collection_confirm">OK</string>
     <string name="collection_sheet_title">集めたおはなし</string>
+    <string name="collection_claim_title">%1$sを&#8203;ぜんぶ&#8203;集めました！</string>
+    <string name="collection_claim_description">%1$sをぜんぶ集めました。コインを%2$,d枚もらいました。</string>
+    <string name="collection_claim_amount">+%1$,d</string>
+    <string name="collection_continue">つづける</string>
     <string name="collection_close">閉じる</string>
     <string name="collection_rare_description">レア</string>
     <string name="cutscene_title_tiyot">定番ティヨッ</string>
