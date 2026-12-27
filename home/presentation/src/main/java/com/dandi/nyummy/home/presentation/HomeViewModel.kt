@@ -126,6 +126,7 @@ class HomeViewModel @Inject constructor(
         when (intent) {
             HomeIntent.ScreenResumed -> {
                 isScreenShown.value = true
+                hideIntroIfMealSkipped()
                 loadSummary()
                 loadCatAnimationsIfNeeded()
                 refreshCatWeightIfChanged()
@@ -306,6 +307,19 @@ class HomeViewModel @Inject constructor(
             val current = currentState.tutorial
             if (current?.stage == stage) return@launch
             dispatch(HomeReducerEvent.TutorialChanged(stage?.let { HomeTutorialUiState(it) }))
+        }
+    }
+
+    /**
+     * 식사 기록 화면에서 건너뛰고 돌아왔으면 전에 띄운 소개를 바로 내린다. 홈 요약을 받지 못해도 첫 기록 안내가 남지 않게 한다.
+     * 다음에 보일 안내는 홈 요약을 받은 뒤 [updateTutorial]이 고른다.
+     */
+    private fun hideIntroIfMealSkipped() {
+        if (currentState.tutorial?.stage != HomeTutorialStage.Intro) return
+        viewModelScope.launch {
+            if (tutorialHelper.isMealTutorialSkipped() && currentState.tutorial?.stage == HomeTutorialStage.Intro) {
+                dispatch(HomeReducerEvent.TutorialChanged(null))
+            }
         }
     }
 

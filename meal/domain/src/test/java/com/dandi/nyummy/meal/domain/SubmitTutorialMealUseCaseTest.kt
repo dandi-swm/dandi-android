@@ -134,6 +134,29 @@ class SubmitTutorialMealUseCaseTest {
     }
 
     @Test
+    fun `건너뛴 표시는 요청을 보내기 전에 남긴다`() = runBlocking {
+        var skippedAtRequest: Boolean? = null
+        val repository = FakeRepository(error = null, onTutorialMeal = { skippedAtRequest = tutorialHelper.mealSkipped })
+
+        useCase(repository = repository).skip()
+
+        assertEquals(true, skippedAtRequest)
+    }
+
+    @Test
+    fun `앞 요청이 처리 중이라는 409면 마쳤다고 보지 않고 표시를 둔다`() = runBlocking {
+        val conflict = httpException(409, "api.common.requestConflict")
+
+        assertTrue(useCase(conflict).skip().isFailure)
+        assertTrue(tutorialHelper.mealSkipped)
+
+        assertFalse(useCase(conflict).resendSkipped())
+        assertTrue(tutorialHelper.mealSkipped)
+        assertTrue(tutorialHelper.mealRequired)
+        assertTrue(messageHelper.dialogs.isEmpty())
+    }
+
+    @Test
     fun `건너뛰기에 이미 했다고 하면 성공으로 보고 표시를 지운다`() = runBlocking {
         val result = useCase(httpException(409, MealErrorType.TUTORIAL_ALREADY_COMPLETED.type)).skip()
 
@@ -186,7 +209,10 @@ class SubmitTutorialMealUseCaseTest {
         cause = errorCode?.let(::Throwable),
     )
 
-    private class FakeRepository(private val error: Exception?) : MealRecordRepository {
+    private class FakeRepository(
+        private val error: Exception?,
+        private val onTutorialMeal: () -> Unit = {},
+    ) : MealRecordRepository {
         override suspend fun readGalleryPhotoTakenAt(photoUri: String): LocalDateTime? = null
         override suspend fun importGalleryPhoto(photoUri: String) = photoUri
         override suspend fun prepareUploadImage(photoPath: String, source: MealPhotoSource) = Unit
@@ -198,6 +224,7 @@ class SubmitTutorialMealUseCaseTest {
 
         override suspend fun createTutorialMeal() {
             tutorialCount++
+            onTutorialMeal()
             error?.let { throw it }
         }
     }

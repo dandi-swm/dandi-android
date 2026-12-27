@@ -32,6 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -446,7 +447,8 @@ class MealRecordViewModel @Inject constructor(
      * 사진을 올리지 않아 응답이 바로 오므로, 평소 기록처럼 접수 결과는 [MIN_WAIT_MILLIS]가 지난 뒤에 반영한다.
      */
     private fun submitTutorial() {
-        if (currentState.phase !is MealCameraPhase.Captured) return
+        // 건너뛰기 응답을 기다리는 동안([skipTutorial]) 눌러도 같은 요청을 또 보내지 않는다.
+        if (currentState.isFinishing || currentState.phase !is MealCameraPhase.Captured) return
         dispatch(MealRecordReducerEvent.SubmitStarted)
         val startedAt = TimeSource.Monotonic.markNow()
         viewModelScope.launch {
@@ -555,7 +557,7 @@ class MealRecordViewModel @Inject constructor(
     /**
      * 건너뛰기를 확정했다. 연출 없이 튜토리얼 식사를 대신 기록해 서버에 마쳤다고 남기고(첫 보상 상자도 받는다),
      * 냐미 건강 이야기만 남긴 뒤 홈으로 돌아간다. 기록 결과와 상관없이 홈이 건강 이야기를 보인다.
-     * 실패해도 안내하지 않고, 홈이 나중에 다시 보낸다.
+     * 건너뛴 표시는 보내기 전에 남으므로 응답은 [SKIP_WAIT_MILLIS]까지만 기다린다. 실패했거나 그때까지 답이 없으면 안내 없이 홈이 다시 보낸다.
      */
     private fun skipTutorial() {
         if (currentState.isFinishing) return
@@ -566,7 +568,7 @@ class MealRecordViewModel @Inject constructor(
                 tutorialHelper.skipToHealthStory()
             } catch (_: IOException) {
             }
-            submitTutorialMeal.skip()
+            withTimeoutOrNull(SKIP_WAIT_MILLIS) { submitTutorialMeal.skip() }
             closeToHome()
         }
     }
@@ -599,6 +601,9 @@ private val MealRecordUIState.analyticsStage: String
         is MealCameraPhase.NotFood -> "not_food"
         is MealCameraPhase.SlowNotice -> "slow_recognition"
     }
+
+/** 튜토리얼 건너뛰기를 서버에 남기는 요청의 응답을 기다리는 가장 긴 시간. */
+private const val SKIP_WAIT_MILLIS = 3_000L
 
 /**
  * 기록을 보내고 접수 결과를 반영하기까지 기다리는 최소 시간. 사진 카드가 올라오고(약 1초)

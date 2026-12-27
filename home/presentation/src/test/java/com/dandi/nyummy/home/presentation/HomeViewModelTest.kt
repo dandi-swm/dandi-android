@@ -643,6 +643,26 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `식사 화면에서 건너뛰고 돌아오면 홈 요약을 받지 못해도 소개를 내린다`() = runTest(testDispatcher) {
+        resumeWith(beforeTutorialMeal)
+        homeRepository.next = { throw IOException("network") }
+
+        // 건너뛰지 않고 돌아왔으면 그대로 둔다.
+        viewModel.onIntent(HomeIntent.ScreenResumed)
+        advanceUntilIdle()
+        assertEquals(HomeTutorialStage.Intro, state.tutorial?.stage)
+
+        tutorialHelper.skipToHealthStory()
+        tutorialHelper.mealSkipped = true
+        viewModel.onIntent(HomeIntent.ScreenResumed)
+        advanceUntilIdle()
+        assertNull(state.tutorial)
+
+        resumeWith(beforeTutorialMeal)
+        assertEquals(0, state.healthStory?.page)
+    }
+
+    @Test
     fun `건너뛴 표시가 있어도 서버가 마쳤다고 하면 보내지 않고 표시만 지운다`() = runTest(testDispatcher) {
         tutorialHelper.mealSkipped = true
 
