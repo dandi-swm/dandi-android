@@ -1,7 +1,10 @@
 package com.dandi.nyummy.collection.presentation
 
+import com.dandi.nyummy.collection.domain.ClearCutsceneCollectionUseCase
 import com.dandi.nyummy.collection.domain.CollectionPage
 import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
+import com.dandi.nyummy.collection.domain.ObserveCutsceneCollectionNewUseCase
+import com.dandi.nyummy.collection.domain.RefreshCutsceneCollectionNewUseCase
 import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.collection.presentation.acquired.CollectionAcquiredViewModel
 import com.dandi.nyummy.home.domain.HomePage
@@ -41,5 +44,18 @@ class CollectionAcquiredAndBadgeTest {
         viewModel.confirm(returnsToPrevious = true)
 
         assertEquals(listOf("back"), navigationHelper.calls)
+    }
+
+    @Test
+    fun `로그인 화면으로 돌아가면 저장소를 비운다`() {
+        val badge = CollectionBadgeViewModel(
+            observeNew = ObserveCutsceneCollectionNewUseCase(repository),
+            refreshNew = RefreshCutsceneCollectionNewUseCase(repository),
+            clearCollection = ClearCutsceneCollectionUseCase(repository),
+        )
+
+        badge.clear()
+
+        assertEquals(1, repository.clearCount)
     }
 }
