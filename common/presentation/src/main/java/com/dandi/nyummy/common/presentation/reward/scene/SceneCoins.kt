@@ -41,23 +41,26 @@ internal fun ChestSceneMotion.coinPose(coin: SceneCoin, time: Float, mouthY: Flo
     val landing = landingOf(coin)
     return when {
         time < start -> null
-        time < landing -> coin.flying(progress(time, start, landing), mouthY + 42f)
-        time < arrivalOf(coin) -> coin.streaming(In.transform(progress(time, landing, landing + stream)), walletY)
+        time < landing -> flying(coin, progress(time, start, landing), mouthY + 42f)
+        time < arrivalOf(coin) -> {
+            val u = In.transform(progress(time, landing, landing + stream))
+            if (coinTarget == null) coin.streaming(u, walletY) else coin.merging(u, coinTarget, coinFallSpin)
+        }
         else -> null
     }
 }
 
 /** 상자에서 솟아 꼭대기를 지나 떨어지기 시작할 때까지. */
-private fun SceneCoin.flying(u: Float, startY: Float): CoinPose {
-    val rise = (u / CoinPeak).coerceAtMost(1f)
-    val fall = progress(u, CoinPeak, 1f)
+private fun ChestSceneMotion.flying(coin: SceneCoin, u: Float, startY: Float): CoinPose = with(coin) {
+    val rise = (u / coinPeak).coerceAtMost(1f)
+    val fall = progress(u, coinPeak, 1f)
     val speed = (1f - rise) * (1f - rise)
-    return CoinPose(
+    CoinPose(
         x = lerp(CenterX + startDx, apexX, Out.transform((u / 0.72f).coerceAtMost(1f))) + driftX * fall,
         y = apexY + (startY - apexY) * speed + fallDy * fall * fall,
         size = lerp(min(40f, size * 0.52f), size, ExpoOut.transform(rise)),
-        rotation = lerp(rotation * 1.65f, rotation, rise) + 0.14f * fall,
-        flip = (flips * Out.transform((u / 0.85f).coerceAtMost(1f)) + 0.22f * fall) * FullTurn,
+        rotation = lerp(rotation * 1.65f, rotation, rise) + 0.14f * fall * coinFallSpin,
+        flip = (flips * Out.transform((u / coinSpinEnd).coerceAtMost(1f)) + 0.22f * fall * coinFallSpin) * FullTurn,
         stretchX = 1f - 0.06f * speed,
         stretchY = 1f + 0.15f * speed,
     )
@@ -71,6 +74,16 @@ private fun SceneCoin.streaming(u: Float, walletY: Float) = CoinPose(
     rotation = rotation + 0.14f + u * 2.4f,
     flip = (flips + 0.22f + u * 1.45f) * FullTurn,
     alpha = 1f - progress(u, 0.88f, 1f),
+)
+
+/** 떨어지던 자리에서 받은 수가 나타날 [target]으로 모여 사라진다. */
+private fun SceneCoin.merging(u: Float, target: Offset, fallSpin: Float) = CoinPose(
+    x = lerp(apexX + driftX, target.x, u),
+    y = lerp(apexY + fallDy, target.y, u),
+    size = lerp(size, 20f, u),
+    rotation = rotation + 0.14f * fallSpin + u * 2f,
+    flip = (flips + 0.22f * fallSpin + u * 1.1f) * FullTurn,
+    alpha = 1f - progress(u, 0.58f, 1f),
 )
 
 private fun bezier(p0: Float, p1: Float, p2: Float, p3: Float, u: Float): Float {
@@ -143,6 +156,4 @@ private fun DrawScope.coinRim(rx: Float, ry: Float, side: Float, pose: CoinPose)
     drawPath(path, Palette.CoinRimBottom, alpha = pose.alpha, style = Stroke(max(1.2f, pose.size * 0.022f)))
 }
 
-/** 솟는 시간 가운데 꼭대기에 닿는 때. */
-private const val CoinPeak = 0.54f
 private const val FullTurn = 2f * PI.toFloat()

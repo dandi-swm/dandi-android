@@ -44,19 +44,25 @@ class ChestImages(
 /**
  * [time]초의 상자 장면(글자와 버튼 빼고)을 그린다. 뒤에서부터 무대, 바닥, 새어 나오는 빛, 상자 안쪽, 코인 더미, 뚜껑,
  * 빛 알갱이, 상자 안의 코인, 상자 앞면, 밖으로 나온 코인 순서다. [images]를 아직 못 읽었으면 무대만 그린다.
+ *
+ * @param closed 열리기 전 상자의 자세. 답을 기다리는 장면은 시간표 대신 숨 쉬는 자세를 준다
+ * @param rewards 코인 대신 상자에서 솟는 물건. 상자 앞면을 그리기 앞뒤로 한 번씩 부른다. `inside`면 아직 상자 안에 있는 것만 그린다
  */
 fun DrawScope.chestScene(
     motion: ChestSceneMotion,
     images: ChestImages?,
     metrics: SceneMetrics,
     time: Float,
+    closed: ClosedPose = motion.closedAt(time),
+    rewards: (DrawScope.(mouthY: Float, inside: Boolean) -> Unit)? = null,
 ) {
-    val floorY = FloorY + metrics.slack
+    val place = motion.placeAt(time)
+    val floorY = place.floorY + metrics.slack
     val gold = motion.goldWash?.at(time) ?: 0f
     val dim = motion.stageDim.at(time)
     stageBackground(metrics.left, metrics.width, metrics.height, CenterX, floorY - 112f, dim, gold, middleStop = 0.6f)
 
-    val pivotY = floorY - CameraHeight
+    val pivotY = floorY - motion.cameraHeight
     val zoom = motion.zoom.at(time)
     val shake = motion.shake?.at(time) ?: Offset.Zero
     withTransform({
@@ -64,10 +70,10 @@ fun DrawScope.chestScene(
         scale(zoom, zoom, Offset(CenterX, pivotY))
     }) {
         floorPool(CenterX, floorY + 8f, 278f, 84f, dim, gold)
-        if (images != null) chestAndCoins(motion, images, metrics, floorY, time)
+        if (images != null) chestAndRewards(motion, images, metrics, place.size, floorY, time, closed, rewards)
     }
 
-    val amount = motion.amount.run { Out.transform(progress(time, start, start + 0.1f)) }
+    val amount = motion.amountGlow?.at(time) ?: motion.amount.run { Out.transform(progress(time, start, start + 0.1f)) }
     if (amount > 0f) {
         glow(
             CenterX, motion.amountTop + 42f, 155f, 62f,
@@ -77,19 +83,22 @@ fun DrawScope.chestScene(
     }
 }
 
-private fun DrawScope.chestAndCoins(
+private fun DrawScope.chestAndRewards(
     motion: ChestSceneMotion,
     images: ChestImages,
     metrics: SceneMetrics,
+    size: Float,
     floorY: Float,
     time: Float,
+    closed: ClosedPose,
+    rewards: (DrawScope.(mouthY: Float, inside: Boolean) -> Unit)?,
 ) {
-    val size = motion.chestSize
     val opened = time >= motion.burst
-    val drop = motion.dropY.at(time)
-    val pose = ChestPose(floorY + drop, motion.rotation.at(time), motion.scaleX.at(time), motion.scaleY.at(time))
+    val body = if (opened) motion.closedAt(time) else closed
+    val drop = body.drop
+    val pose = ChestPose(floorY + drop, body.rotation, body.scaleX, body.scaleY)
     val inner = motion.innerGlow.at(time)
-    val seam = motion.seamGlow.at(time)
+    val seam = body.seam
 
     val near = (1f + drop / 320f).coerceIn(0f, 1f)
     floorShadow(
@@ -105,18 +114,19 @@ private fun DrawScope.chestAndCoins(
     )
 
     if (!opened) {
-        closedChest(images.closed, motion.chestSize, pose, seam)
+        closedChest(images.closed, size, pose, seam)
         return
     }
     val mouthY = pose.bottomY - size * 0.34f
     mouthLight(motion, mouthY, motion.coneGlow.at(time))
     openChest(motion, images, pose, inner, time)
-    lightMotes(time - motion.ajarEnd, CenterX, mouthY - 16f, motion.light.motes)
+    lightMotes(time - motion.ajarEnd, CenterX, mouthY - 16f, motion.light.motes, motes = motion.motes)
 
     // 막 솟은 코인은 상자 앞면 뒤에, 그 뒤로는 모두 앞에 그린다. 작은(먼) 코인부터 그린다.
     val coins = motion.coins.sortedBy { it.size }.mapNotNull { motion.coinPose(it, time, mouthY, metrics.walletY) }
     val (inside, outside) = coins.partition { time < motion.burst + 0.17f && it.y > mouthY - 18f }
     inside.forEach { coin(images.coin, it) }
+    rewards?.invoke(this, mouthY, true)
     withChest(pose) {
         val top = -size * images.bottom
         sprite(images.bodyFront, -size / 2, top, size, size)
@@ -127,6 +137,7 @@ private fun DrawScope.chestAndCoins(
         )
     }
     outside.forEach { coin(images.coin, it) }
+    rewards?.invoke(this, mouthY, false)
 }
 
 /** 상자의 자세. 바닥 가운데([x], [bottomY])를 붙들고 기울고 눌린다. */
@@ -175,6 +186,7 @@ private fun DrawScope.mouthLight(motion: ChestSceneMotion, mouthY: Float, streng
         0.45f to Palette.LightDeepGold.lit(strength * 0.16f),
         1f to Palette.LightDeepGold.copy(alpha = 0f),
     )
+    if (!motion.light.mouthFlash) return
     glow(
         CenterX, mouthY - 40f, motion.chestSize * 0.7f, 128f,
         0f to Palette.LightWhite.lit(strength * 0.66f),
@@ -254,8 +266,3 @@ fun CameraShake.at(time: Float): Offset {
 }
 
 private val Sides = floatArrayOf(-1f, 1f)
-
-private const val FloorY = 654f
-
-/** 카메라가 다가가는 중심은 바닥에서 이만큼 위다. */
-private const val CameraHeight = 105f

@@ -92,7 +92,7 @@ class SceneMetrics(screenWidth: Dp, screenHeight: Dp, statusBar: Dp = 0.dp) {
 }
 
 /**
- * 묶음 보상과 새 컷신 장면의 틀. [draw]가 [clock]의 시각에 맞춰 그림을, [texts]가 그 위의 글자를 그리고, 아래에 버튼이 나타난다.
+ * 묶음 보상, 새 컷신, 우편함 상자 장면의 틀. [draw]가 [clock]의 시각에 맞춰 그림을, [texts]가 그 위의 글자를 그리고, 아래에 버튼이 나타난다.
  * 재생 중에는 화면 어디를 눌러도 마지막 모습으로 넘어가기만 하고, 버튼은 장면이 끝나고 0.4초 뒤부터 눌린다.
  * 화면 낭독기는 글자를 하나씩 읽지 않고 장면이 끝났을 때 [description]을 한 번 읽는다.
  */
@@ -104,6 +104,8 @@ fun SceneStage(
     buttonText: String,
     onButtonClick: () -> Unit,
     draw: DrawScope.(metrics: SceneMetrics, time: Float) -> Unit,
+    ctaRise: Float = 12f,
+    buttonBottom: Dp = SceneButtonBottom,
     texts: @Composable BoxScope.(SceneMetrics) -> Unit,
 ) {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -133,8 +135,8 @@ fun SceneStage(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = NyummyTheme.spacing.gutter)
-                    .padding(bottom = sceneButtonBottom())
-                    .reveal(clock, cta, metrics.dp(12f))
+                    .padding(bottom = sceneButtonBottom(buttonBottom))
+                    .reveal(clock, cta, metrics.dp(ctaRise))
                     .then(if (clock.isFinished) Modifier else Modifier.clearAndSetSemantics { })
                     .fillMaxWidth(),
             )
@@ -190,7 +192,14 @@ fun BoxScope.SceneSlot(
  * 까투리에 없는 글자(일본어 등)는 앱 기본인 Pretendard Medium 대신 Bold로 그려 굵은 까투리와 무게를 맞춘다.
  */
 @Composable
-fun SceneText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+fun SceneText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    minFontScale: Float = 1f,
+) {
     val typography = NyummyTheme.typography
     val context = LocalContext.current
     val isFallback = remember(context, text, style.fontFamily) {
@@ -201,6 +210,8 @@ fun SceneText(text: String, style: TextStyle, color: Color, modifier: Modifier =
         style = if (isFallback) style.copy(fontFamily = typography.labelM.fontFamily, fontWeight = FontWeight.Bold) else style,
         color = color,
         textAlign = TextAlign.Center,
+        maxLines = maxLines,
+        minFontScale = minFontScale,
         modifier = modifier,
     )
 }
@@ -232,7 +243,7 @@ private val SoftShadow = SceneShadow(Palette.TextShadow.copy(alpha = 0.4f), y = 
 
 /** 그림을 모두 읽으면 [ids] 순서대로 준다. 처음 그리는 순간 멈칫하지 않게 미리 화면 메모리에 올려 둔다. */
 @Composable
-internal fun rememberSceneImages(ids: List<Int>): List<ImageBitmap>? {
+fun rememberSceneImages(ids: List<Int>): List<ImageBitmap>? {
     val resources = LocalContext.current.resources
     val images by produceState<List<ImageBitmap>?>(null, ids) {
         value = withContext(Dispatchers.IO) {

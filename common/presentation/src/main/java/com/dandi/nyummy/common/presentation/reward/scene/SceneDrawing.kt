@@ -40,7 +40,7 @@ fun DrawScope.glow(
 }
 
 /** 그림 전체를 [left], [top]에서 [width] × [height] 칸에 맞춰 그린다. */
-internal fun DrawScope.sprite(image: ImageBitmap, left: Float, top: Float, width: Float, height: Float, alpha: Float = 1f) {
+fun DrawScope.sprite(image: ImageBitmap, left: Float, top: Float, width: Float, height: Float, alpha: Float = 1f) {
     withTransform({
         translate(left, top)
         scale(width / image.width, height / image.height, Offset.Zero)
@@ -104,7 +104,7 @@ fun DrawScope.floorShadow(x: Float, y: Float, radiusX: Float, radiusY: Float, al
 /** 빛 알갱이 하나. 상자 입구에서 [x]만큼 떨어진 곳에서 [dx], [dy]만큼 움직인다. */
 class Mote(val x: Float, val dx: Float, val dy: Float, val radius: Float, val delay: Float, val duration: Float)
 
-private val Motes = listOf(
+internal val BundleMotes = listOf(
     Mote(-58f, -28f, -162f, 3f, 0f, 0.72f),
     Mote(-32f, -14f, -206f, 4.4f, 0.02f, 0.76f),
     Mote(-12f, -20f, -144f, 2.5f, 0.05f, 0.64f),
@@ -134,7 +134,7 @@ val MailboxMotes = listOf(
 )
 
 /** [x], [y]에서 떠올라 사라지는 빛 알갱이. [elapsed]는 떠오르기 시작한 뒤 지난 시간이다. */
-fun DrawScope.lightMotes(elapsed: Float, x: Float, y: Float, maxAlpha: Float, count: Int = Int.MAX_VALUE, motes: List<Mote> = Motes) {
+fun DrawScope.lightMotes(elapsed: Float, x: Float, y: Float, maxAlpha: Float, count: Int = Int.MAX_VALUE, motes: List<Mote> = BundleMotes) {
     for (mote in motes.take(count)) {
         val u = (elapsed - mote.delay) / mote.duration
         if (u <= 0f || u >= 1f) continue
