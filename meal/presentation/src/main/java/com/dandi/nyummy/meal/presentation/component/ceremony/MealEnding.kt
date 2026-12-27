@@ -47,7 +47,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -107,6 +109,7 @@ import kotlin.math.roundToInt
  *
  * @param cutscene 접히기 전에 보일 컷신. 없으면 1번은 건너뛰고 사진이 칸에 있는 모습에서 시작한다.
  * @param title 내레이션 상자 글. 상자가 우편함에 들어가면 "우편함에 쏙!"으로 바뀐다.
+ * @param onNotePositioned 영양 분석 안내 상자의 자리. 보상 상자가 이 글을 가리지 않게 쓴다
  * @param playIntro 처음부터 재생할지. 처음 그릴 때만 본다. 아니면 끝난 모습으로 둔다.
  */
 @Composable
@@ -118,6 +121,7 @@ internal fun MealEnding(
     playIntro: Boolean,
     notificationsOff: Boolean,
     onFinaleShown: () -> Unit,
+    onNotePositioned: (LayoutCoordinates) -> Unit,
     onNotificationSettingsClick: () -> Unit,
     onDoneClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -260,6 +264,7 @@ internal fun MealEnding(
                 tiltDegrees = NoteTiltDegrees,
                 textScale = NoteTextScale,
                 appear = { noteIn.value },
+                onPositioned = onNotePositioned,
             )
             NotificationOffNotice(frame = frame, visible = notificationsOff && noteLanded, onClick = onNotificationSettingsClick)
         }
@@ -389,6 +394,7 @@ private fun EndingCaption(
     tiltDegrees: Float,
     textScale: Float,
     appear: () -> Float,
+    onPositioned: (LayoutCoordinates) -> Unit = {},
 ) {
     val base = NyummyTheme.typography.displayL
     val style = base.copy(fontSize = base.fontSize * textScale * frame.canvasScale)
@@ -416,6 +422,7 @@ private fun EndingCaption(
                 alpha = (a * StampAlphaSpeed).coerceIn(0f, 1f)
                 transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 0.5f)
             }
+            .onGloballyPositioned(onPositioned)
             .background(NyummyTheme.colors.bg.surface)
             .border(inkDp, NyummyTheme.colors.content.primary)
             .padding(horizontal = NyummyTheme.spacing.s16 * frame.canvasScale, vertical = NyummyTheme.spacing.s12 * frame.canvasScale),

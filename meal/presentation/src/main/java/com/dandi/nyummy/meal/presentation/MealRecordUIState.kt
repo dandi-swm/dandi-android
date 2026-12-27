@@ -116,11 +116,8 @@ enum class MealCeremonyStage(val isSkippable: Boolean = false) {
     /** 냐미가 맛있게 먹었어요. */
     Ate,
 
-    /** 진한 그린 무대 위에 상자가 등장하고 등급이 오른다. */
-    BoxReveal,
-
-    /** 상자가 우편 아이콘으로 날아간다. */
-    BoxSend,
+    /** 진한 그린 무대 위에 상자가 등장해 등급이 오르고, 우편 아이콘으로 날아간다. */
+    BoxToMailbox,
 
     /** 연출이 끝나 완료 버튼을 보여 준다. */
     Finished,
@@ -162,9 +159,8 @@ fun MealCameraPhase.Ceremony.nextStage(): MealCeremonyStage? = when (stage) {
         if (isAccepted) stageAfterAccepted else MealCeremonyStage.Waiting
     MealCeremonyStage.Reaction -> MealCeremonyStage.Ate
     MealCeremonyStage.Ate ->
-        if (sendsRewardBox) MealCeremonyStage.BoxReveal else MealCeremonyStage.Finished
-    MealCeremonyStage.BoxReveal -> MealCeremonyStage.BoxSend
-    MealCeremonyStage.BoxSend -> null
+        if (sendsRewardBox) MealCeremonyStage.BoxToMailbox else MealCeremonyStage.Finished
+    MealCeremonyStage.BoxToMailbox -> null
     MealCeremonyStage.Finished -> MealCeremonyStage.Finished
 }
 
