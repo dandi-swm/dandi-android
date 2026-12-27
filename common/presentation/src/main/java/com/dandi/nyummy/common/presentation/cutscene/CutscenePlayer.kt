@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.dandi.nyummy.common.presentation.reward.rememberReducedMotion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -64,12 +65,16 @@ import kotlin.math.roundToInt
  * 끝나는 순간의 화면은 마지막 그림이 화면 전체를 덮은 모습이라, 다음 장면이 같은 그림([CutsceneFinale.image],
  * [CutsceneFinale.focus])을 화면 전체에 깔고 시작하면 이음매 없이 이어집니다. 마지막 글자는 끝나기 직전에 걷습니다.
  * 애니메이션 값은 그리기와 배치 단계에서만 읽어, 재생하는 동안 다시 구성하지 않습니다.
+ *
+ * @param onFinished 마지막 글자까지 걷혀 재생이 끝났을 때 한 번 부른다. 끝나도 화면은 마지막 그림에 머문다.
  */
 @Composable
 fun CutscenePlayer(
     spec: CutsceneSpec,
     modifier: Modifier = Modifier,
+    onFinished: () -> Unit = {},
 ) {
+    val latestOnFinished by rememberUpdatedState(onFinished)
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val panelIn = remember(spec) { spec.panels.map { Animatable(0f) } }
@@ -81,6 +86,8 @@ fun CutscenePlayer(
     val finaleWordOut = remember(spec) { Animatable(0f) }
     val expand = remember(spec) { Animatable(0f) }
     val shake = remember(spec) { Animatable(0f) }
+    // 움직임 줄이기가 켜져 있으면 마지막 장면에서 화면을 흔들지 않는다.
+    val reducedMotion = rememberReducedMotion()
     var finaleShown by remember(spec) { mutableStateOf(false) }
     var backdrop by remember(spec) { mutableStateOf(spec.backdrop) }
     val backdropColor = animateColorAsState(backdrop.color(), tween(BackdropMillis), label = "cutsceneBackdrop")
@@ -125,7 +132,7 @@ fun CutscenePlayer(
                 snapshotFlow { latestImages[finaleIndex] }.first { it != null }
                 finaleShown = true
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                launch { shake.animateTo(0f, shakeSpec(with(density) { FinaleShake.toPx() })) }
+                if (!reducedMotion) launch { shake.animateTo(0f, shakeSpec(with(density) { FinaleShake.toPx() })) }
                 launch { finaleIn.animateTo(1f, spring(dampingRatio = SlamDamping, stiffness = Spring.StiffnessMedium)) }
                 launch {
                     delay(FinaleWordDelayMillis)
@@ -135,6 +142,7 @@ fun CutscenePlayer(
                 expand.animateTo(1f, tween(CutsceneExpandMillis.toInt(), easing = FastOutSlowInEasing))
                 delay((finale.holdMillis - FinaleWordFadeMillis).coerceAtLeast(0L))
                 finaleWordOut.animateTo(1f, tween(FinaleWordFadeMillis.toInt(), easing = FastOutLinearInEasing))
+                latestOnFinished()
             }
         }
 
