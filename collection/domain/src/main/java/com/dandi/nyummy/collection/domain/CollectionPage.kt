@@ -47,3 +47,45 @@ data class CollectionReplayPage(val cutsceneId: Int, val closesAtEnd: Boolean = 
         const val PATH = "/collection/replay/{$ARG_CUTSCENE_ID}"
     }
 }
+
+/**
+ * 새 컷신 획득. 식사 기록 직후, 기록 탭 고르기, 식사 상세에서 컷신을 받아 처음 얻었을 때만 뜬다.
+ *
+ * @property cutsceneId 서버 컷신 숫자 id
+ * @property bundle 그 컷신의 묶음. 앱이 모르는 묶음이면 null이고 묶음 진행과 완성 선물 보기를 보이지 않는다
+ * @property bundleCollectedCount 이번 것까지 포함한 그 묶음의 모은 수
+ * @property bundleTotalCount 그 묶음의 전체 수
+ * @property isBundleCompleted 이번 획득으로 묶음이 다 찼다. 버튼이 "완성 선물 보기"가 된다
+ * @property returnsToPrevious 확인을 누르면 홈 대신 앞 화면으로 돌아간다(기록 탭에서 음식을 골라 얻었을 때). 뒤로 가기와 같다
+ */
+data class CollectionAcquiredPage(
+    val cutsceneId: Int,
+    val bundle: CutsceneBundle?,
+    val bundleCollectedCount: Int,
+    val bundleTotalCount: Int,
+    val isBundleCompleted: Boolean,
+    val returnsToPrevious: Boolean = false,
+) : Page {
+
+    override fun toRoute(): NavRoute = NavRoute(
+        PATH,
+        mapOf(
+            ARG_CUTSCENE_ID to cutsceneId.toString(),
+            ARG_BUNDLE to bundle?.id.orEmpty(),
+            ARG_BUNDLE_COLLECTED to bundleCollectedCount.toString(),
+            ARG_BUNDLE_TOTAL to bundleTotalCount.toString(),
+            ARG_COMPLETED to isBundleCompleted.toString(),
+            ARG_RETURNS_TO_PREVIOUS to returnsToPrevious.toString(),
+        ),
+    )
+
+    companion object {
+        const val ARG_CUTSCENE_ID = "cutsceneId"
+        const val ARG_BUNDLE = "bundle"
+        const val ARG_BUNDLE_COLLECTED = "bundleCollected"
+        const val ARG_BUNDLE_TOTAL = "bundleTotal"
+        const val ARG_COMPLETED = "completed"
+        const val ARG_RETURNS_TO_PREVIOUS = "returnsToPrevious"
+        const val PATH = "/collection/acquired/{$ARG_CUTSCENE_ID}"
+    }
+}
