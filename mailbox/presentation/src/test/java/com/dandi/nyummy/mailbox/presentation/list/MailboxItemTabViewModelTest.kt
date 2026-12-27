@@ -791,4 +791,6 @@ private class FakeTutorialHelper : TutorialHelper {
     override suspend fun clear() = pending.clear()
     override suspend fun isMealTutorialRequired() = false
     override suspend fun setMealTutorialRequired(required: Boolean) = Unit
+    override suspend fun isMealTutorialSkipped(): Boolean = false
+    override suspend fun setMealTutorialSkipped(skipped: Boolean) = Unit
 }

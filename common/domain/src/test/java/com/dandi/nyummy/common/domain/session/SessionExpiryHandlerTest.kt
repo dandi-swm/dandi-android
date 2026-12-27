@@ -139,7 +139,7 @@ class SessionExpiryHandlerTest {
     }
 
     @Test
-    fun `다시 로그인하면 다음 세션 만료를 다시 처리한다`() {
+    fun `다시 로그인하면 다음 세션 만료를 다시 처리한다`() = runBlocking {
         val handler = handler()
 
         handler.onSessionExpired()
@@ -149,6 +149,13 @@ class SessionExpiryHandlerTest {
 
         assertEquals(2, log.count("SessionTokenHelper.clearTokens"))
         assertEquals(2, messageHelper.dialogs.size)
+    }
+
+    @Test
+    fun `로그인하면 앞 계정이 첫 식사 안내를 건너뛴 표시를 지운다`() = runBlocking {
+        handler().onSignedIn()
+
+        assertEquals(listOf("TutorialHelper.setMealTutorialSkipped"), log.calls)
     }
 
     private fun handler(
