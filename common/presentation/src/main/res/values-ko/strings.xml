@@ -72,4 +72,6 @@
     <!-- 냐미 코멘트 카드 펼치기/접기 -->
     <string name="nyummy_expand">더보기</string>
     <string name="nyummy_collapse">접기</string>
+    <!-- 빨간 점(새 컷신)을 화면 읽기가 읽는 상태 -->
+    <string name="nyummy_new_story">새 이야기</string>
 </resources>

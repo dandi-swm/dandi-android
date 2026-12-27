@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,7 +91,8 @@ fun NyummyButton(
                 onClick = onClick,
                 singleClick = true,
             )
-            .height(spec.height)
+            // 보통 글자에서는 정한 높이 그대로이고, 기기 글자를 키우면 글이 잘리지 않게 높이가 따라 커진다.
+            .heightIn(min = spec.height)
             .clip(shape)
             .background(colors.container)
             .padding(horizontal = spec.horizontalPadding),
