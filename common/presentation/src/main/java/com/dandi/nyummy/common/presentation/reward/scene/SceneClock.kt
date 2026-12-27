@@ -1,4 +1,4 @@
-package com.dandi.nyummy.collection.presentation.scene
+package com.dandi.nyummy.common.presentation.reward.scene
 
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** [time]초에 울리는 진동. [feedback]은 [HapticFeedbackConstantsCompat] 값이다. */
-internal class SceneHaptic(val time: Float, val feedback: Int)
+class SceneHaptic(val time: Float, val feedback: Int)
 
 /**
  * 장면의 시계. 그리는 쪽은 [value]로 지금 값을 읽는다.
@@ -33,7 +33,7 @@ internal class SceneHaptic(val time: Float, val feedback: Int)
  * [reducedMotion]이면 첫 자세가 번쩍이지 않게 처음부터 숨겨 두고 [appear]로만 보인다.
  */
 @Stable
-internal class SceneClock(val endSec: Float, finished: Boolean, reducedMotion: Boolean = false) {
+class SceneClock(val endSec: Float, finished: Boolean, reducedMotion: Boolean = false) {
 
     private enum class Phase { Waiting, Playing, Settling, Finished }
 
@@ -129,7 +129,7 @@ internal class SceneClock(val endSec: Float, finished: Boolean, reducedMotion: B
  * 한 번 시작한 장면은 화면이 다시 만들어지거나 앱이 뒤로 갔다 와도 처음부터 틀지 않고 마지막 모습을 보인다.
  */
 @Composable
-internal fun rememberSceneClock(endSec: Float, ready: Boolean, haptics: List<SceneHaptic>): SceneClock {
+fun rememberSceneClock(endSec: Float, ready: Boolean, haptics: List<SceneHaptic>): SceneClock {
     val view = LocalView.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val reducedMotion = rememberReducedMotion()

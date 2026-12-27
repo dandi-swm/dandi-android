@@ -1,5 +1,12 @@
 package com.dandi.nyummy.collection.presentation.scene
 
+import com.dandi.nyummy.common.presentation.reward.scene.In
+import com.dandi.nyummy.common.presentation.reward.scene.InOut
+import com.dandi.nyummy.common.presentation.reward.scene.Key
+import com.dandi.nyummy.common.presentation.reward.scene.Out
+import com.dandi.nyummy.common.presentation.reward.scene.Reveal
+import com.dandi.nyummy.common.presentation.reward.scene.track
+
 /** 새 컷신 획득. 뒷면 카드가 떨어져 들썩이다 뒤집힌다. */
 internal object CardSceneMotion {
     const val EndSec = 2.2f

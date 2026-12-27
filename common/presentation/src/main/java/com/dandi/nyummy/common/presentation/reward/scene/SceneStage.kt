@@ -1,4 +1,4 @@
-package com.dandi.nyummy.collection.presentation.scene
+package com.dandi.nyummy.common.presentation.reward.scene
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -68,7 +68,7 @@ import kotlin.math.min
  * @property walletY 보유 코인의 높이. 상태 바가 기준보다 두꺼운 기기에서는 그만큼 내려간다
  */
 @Immutable
-internal class SceneMetrics(screenWidth: Dp, screenHeight: Dp, statusBar: Dp) {
+class SceneMetrics(screenWidth: Dp, screenHeight: Dp, statusBar: Dp) {
     val scale: Float = scaleOf(screenWidth.value, screenHeight.value)
     val width: Float = screenWidth.value / scale
     val height: Float = screenHeight.value / scale
@@ -98,7 +98,7 @@ internal class SceneMetrics(screenWidth: Dp, screenHeight: Dp, statusBar: Dp) {
  * 화면 낭독기는 글자를 하나씩 읽지 않고 장면이 끝났을 때 [description]을 한 번 읽는다.
  */
 @Composable
-internal fun SceneStage(
+fun SceneStage(
     clock: SceneClock,
     cta: Reveal,
     description: String,
@@ -153,7 +153,7 @@ internal fun SceneStage(
 }
 
 /** [reveal] 동안 [rise]만큼 아래에서 올라오며 나타난다. */
-internal fun Modifier.reveal(clock: SceneClock, reveal: Reveal, rise: Dp): Modifier = graphicsLayer {
+fun Modifier.reveal(clock: SceneClock, reveal: Reveal, rise: Dp): Modifier = graphicsLayer {
     val shown = clock.value { reveal.at(it) }
     alpha = shown
     translationY = rise.toPx() * (1f - shown)
@@ -161,7 +161,7 @@ internal fun Modifier.reveal(clock: SceneClock, reveal: Reveal, rise: Dp): Modif
 
 /** 기준 화면의 [top]부터 [height] 안에 세로 가운데로 놓는 칸. 글자가 칸보다 길면 위아래로 똑같이 넘친다. */
 @Composable
-internal fun BoxScope.SceneSlot(
+fun BoxScope.SceneSlot(
     metrics: SceneMetrics,
     top: Float,
     height: Float,
@@ -186,7 +186,7 @@ internal fun BoxScope.SceneSlot(
  * 까투리에 없는 글자(일본어 등)는 앱 기본인 Pretendard Medium 대신 Bold로 그려 굵은 까투리와 무게를 맞춘다.
  */
 @Composable
-internal fun SceneText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+fun SceneText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     val typography = NyummyTheme.typography
     val context = LocalContext.current
     val isFallback = remember(context, text, style.fontFamily) {
@@ -203,7 +203,7 @@ internal fun SceneText(text: String, style: TextStyle, color: Color, modifier: M
 
 /** 토큰 글꼴 [base]를 장면이 정한 크기로 바꾼다. 줄은 낱말 가운데서 끊지 않는다. */
 @Composable
-internal fun SceneMetrics.textStyle(
+fun SceneMetrics.textStyle(
     base: TextStyle,
     size: Float,
     lineHeight: Float,
@@ -221,14 +221,14 @@ internal fun SceneMetrics.textStyle(
 }
 
 @Immutable
-internal class SceneShadow(val color: Color, val y: Float, val blur: Float)
+class SceneShadow(val color: Color, val y: Float, val blur: Float)
 
 /** 기준의 번짐 6pt는 안드로이드 글자 그림자 반지름으로 약 4.3이다. */
 private val SoftShadow = SceneShadow(Palette.TextShadow.copy(alpha = 0.4f), y = 2f, blur = 4.3f)
 
 /** 그림을 모두 읽으면 [ids] 순서대로 준다. 처음 그리는 순간 멈칫하지 않게 미리 화면 메모리에 올려 둔다. */
 @Composable
-internal fun rememberSceneImages(ids: List<Int>): List<ImageBitmap>? {
+fun rememberSceneImages(ids: List<Int>): List<ImageBitmap>? {
     val resources = LocalContext.current.resources
     val images by produceState<List<ImageBitmap>?>(null, ids) {
         value = withContext(Dispatchers.IO) {
@@ -238,10 +238,10 @@ internal fun rememberSceneImages(ids: List<Int>): List<ImageBitmap>? {
     return images
 }
 
-internal const val CenterX = 195f
-internal const val WalletX = 32f
+const val CenterX = 195f
+const val WalletX = 32f
 
-internal const val SceneWidth = 390f
+const val SceneWidth = 390f
 private const val SceneHeight = 844f
 private const val SceneStatusBar = 36f
 private const val WalletTop = 60f

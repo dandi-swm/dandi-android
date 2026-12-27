@@ -17,6 +17,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.dandi.nyummy.collection.presentation.component.coverCrop
 import com.dandi.nyummy.common.presentation.designsystem.token.NyummyRewardScenePalette as Palette
+import com.dandi.nyummy.common.presentation.reward.scene.CenterX
+import com.dandi.nyummy.common.presentation.reward.scene.SceneMetrics
+import com.dandi.nyummy.common.presentation.reward.scene.floorPool
+import com.dandi.nyummy.common.presentation.reward.scene.floorShadow
+import com.dandi.nyummy.common.presentation.reward.scene.glow
+import com.dandi.nyummy.common.presentation.reward.scene.lerp
+import com.dandi.nyummy.common.presentation.reward.scene.lightMotes
+import com.dandi.nyummy.common.presentation.reward.scene.lit
+import com.dandi.nyummy.common.presentation.reward.scene.stageBackground
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

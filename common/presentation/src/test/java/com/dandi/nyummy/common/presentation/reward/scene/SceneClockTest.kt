@@ -1,4 +1,4 @@
-package com.dandi.nyummy.collection.presentation.scene
+package com.dandi.nyummy.common.presentation.reward.scene
 
 import androidx.compose.runtime.BroadcastFrameClock
 import kotlinx.coroutines.CoroutineScope

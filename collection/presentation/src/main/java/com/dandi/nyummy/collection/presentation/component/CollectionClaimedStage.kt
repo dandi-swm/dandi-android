@@ -23,33 +23,34 @@ import androidx.core.view.HapticFeedbackConstantsCompat as Haptic
 import com.dandi.nyummy.collection.entity.CutsceneBundleProgressVO
 import com.dandi.nyummy.collection.presentation.R
 import com.dandi.nyummy.collection.presentation.model.nameRes
-import com.dandi.nyummy.collection.presentation.scene.BackOut
-import com.dandi.nyummy.collection.presentation.scene.BundleChestMotion
-import com.dandi.nyummy.collection.presentation.scene.ChestImages
-import com.dandi.nyummy.collection.presentation.scene.ChestSceneMotion
-import com.dandi.nyummy.collection.presentation.scene.Out
-import com.dandi.nyummy.collection.presentation.scene.RareChestMotion
-import com.dandi.nyummy.collection.presentation.scene.Reveal
-import com.dandi.nyummy.collection.presentation.scene.SceneClock
-import com.dandi.nyummy.collection.presentation.scene.SceneHaptic
-import com.dandi.nyummy.collection.presentation.scene.SceneMetrics
-import com.dandi.nyummy.collection.presentation.scene.SceneShadow
-import com.dandi.nyummy.collection.presentation.scene.SceneSlot
-import com.dandi.nyummy.collection.presentation.scene.SceneStage
-import com.dandi.nyummy.collection.presentation.scene.SceneText
-import com.dandi.nyummy.collection.presentation.scene.WalletX
-import com.dandi.nyummy.collection.presentation.scene.balanceAt
-import com.dandi.nyummy.collection.presentation.scene.chestScene
-import com.dandi.nyummy.collection.presentation.scene.lerp
-import com.dandi.nyummy.collection.presentation.scene.rememberSceneClock
-import com.dandi.nyummy.collection.presentation.scene.rememberSceneImages
-import com.dandi.nyummy.collection.presentation.scene.reveal
-import com.dandi.nyummy.collection.presentation.scene.textStyle
-import com.dandi.nyummy.collection.presentation.scene.walletScaleAt
+import com.dandi.nyummy.common.presentation.R as CommonR
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyText
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
 import com.dandi.nyummy.common.presentation.designsystem.token.NyummyRewardScenePalette as Palette
 import com.dandi.nyummy.common.presentation.reward.RewardStageWindowEffect
+import com.dandi.nyummy.common.presentation.reward.scene.BackOut
+import com.dandi.nyummy.common.presentation.reward.scene.BundleChestMotion
+import com.dandi.nyummy.common.presentation.reward.scene.ChestImages
+import com.dandi.nyummy.common.presentation.reward.scene.ChestSceneMotion
+import com.dandi.nyummy.common.presentation.reward.scene.Out
+import com.dandi.nyummy.common.presentation.reward.scene.RareChestMotion
+import com.dandi.nyummy.common.presentation.reward.scene.Reveal
+import com.dandi.nyummy.common.presentation.reward.scene.SceneClock
+import com.dandi.nyummy.common.presentation.reward.scene.SceneHaptic
+import com.dandi.nyummy.common.presentation.reward.scene.SceneMetrics
+import com.dandi.nyummy.common.presentation.reward.scene.SceneShadow
+import com.dandi.nyummy.common.presentation.reward.scene.SceneSlot
+import com.dandi.nyummy.common.presentation.reward.scene.SceneStage
+import com.dandi.nyummy.common.presentation.reward.scene.SceneText
+import com.dandi.nyummy.common.presentation.reward.scene.WalletX
+import com.dandi.nyummy.common.presentation.reward.scene.balanceAt
+import com.dandi.nyummy.common.presentation.reward.scene.chestScene
+import com.dandi.nyummy.common.presentation.reward.scene.lerp
+import com.dandi.nyummy.common.presentation.reward.scene.rememberSceneClock
+import com.dandi.nyummy.common.presentation.reward.scene.rememberSceneImages
+import com.dandi.nyummy.common.presentation.reward.scene.reveal
+import com.dandi.nyummy.common.presentation.reward.scene.textStyle
+import com.dandi.nyummy.common.presentation.reward.scene.walletScaleAt
 import java.text.NumberFormat
 
 /**
@@ -128,7 +129,7 @@ private fun BoxScope.Wallet(clock: SceneClock, motion: ChestSceneMotion, metrics
         horizontalArrangement = Arrangement.spacedBy(metrics.dp(7f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(painterResource(R.drawable.collection_chest_coin), contentDescription = null, Modifier.size(metrics.dp(WalletIcon)))
+        Image(painterResource(CommonR.drawable.nyummy_chest_coin), contentDescription = null, Modifier.size(metrics.dp(WalletIcon)))
         NyummyText(
             text = NumberFormat.getIntegerInstance().format(balance),
             style = metrics.textStyle(NyummyTheme.typography.numberM, size = 18f, lineHeight = 1f),
@@ -172,31 +173,31 @@ private const val HeadlineHeight = 70f
 private const val HeadlineMargin = 32f
 
 private val SilverChest = listOf(
-    R.drawable.collection_chest_silver_closed,
-    R.drawable.collection_chest_silver_body_front,
-    R.drawable.collection_chest_silver_cavity_back,
-    R.drawable.collection_chest_silver_cavity_mask,
-    R.drawable.collection_chest_silver_lid_ajar,
-    R.drawable.collection_chest_silver_lid_mid,
-    R.drawable.collection_chest_silver_lid_mid_mask,
-    R.drawable.collection_chest_silver_lid_wide,
-    R.drawable.collection_chest_silver_lid_wide_mask,
-    R.drawable.collection_chest_coins_bed,
-    R.drawable.collection_chest_coin,
+    CommonR.drawable.nyummy_chest_silver_closed,
+    CommonR.drawable.nyummy_chest_silver_body_front,
+    CommonR.drawable.nyummy_chest_silver_cavity_back,
+    CommonR.drawable.nyummy_chest_silver_cavity_mask,
+    CommonR.drawable.nyummy_chest_silver_lid_ajar,
+    CommonR.drawable.nyummy_chest_silver_lid_mid,
+    CommonR.drawable.nyummy_chest_silver_lid_mid_mask,
+    CommonR.drawable.nyummy_chest_silver_lid_wide,
+    CommonR.drawable.nyummy_chest_silver_lid_wide_mask,
+    CommonR.drawable.nyummy_chest_coins_bed,
+    CommonR.drawable.nyummy_chest_coin,
 )
 
 private val GoldChest = listOf(
-    R.drawable.collection_chest_gold_closed,
-    R.drawable.collection_chest_gold_body_front,
-    R.drawable.collection_chest_gold_cavity_back,
-    R.drawable.collection_chest_gold_cavity_mask,
-    R.drawable.collection_chest_gold_lid_ajar,
-    R.drawable.collection_chest_gold_lid_mid,
-    R.drawable.collection_chest_gold_lid_mid_mask,
-    R.drawable.collection_chest_gold_lid_wide,
-    R.drawable.collection_chest_gold_lid_wide_mask,
-    R.drawable.collection_chest_coins_bed,
-    R.drawable.collection_chest_coin,
+    CommonR.drawable.nyummy_chest_gold_closed,
+    CommonR.drawable.nyummy_chest_gold_body_front,
+    CommonR.drawable.nyummy_chest_gold_cavity_back,
+    CommonR.drawable.nyummy_chest_gold_cavity_mask,
+    CommonR.drawable.nyummy_chest_gold_lid_ajar,
+    CommonR.drawable.nyummy_chest_gold_lid_mid,
+    CommonR.drawable.nyummy_chest_gold_lid_mid_mask,
+    CommonR.drawable.nyummy_chest_gold_lid_wide,
+    CommonR.drawable.nyummy_chest_gold_lid_wide_mask,
+    CommonR.drawable.nyummy_chest_coins_bed,
+    CommonR.drawable.nyummy_chest_coin,
 )
 
 private fun List<ImageBitmap>.toChestImages() =

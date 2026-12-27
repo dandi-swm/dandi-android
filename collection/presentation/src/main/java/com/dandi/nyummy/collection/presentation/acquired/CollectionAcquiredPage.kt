@@ -23,21 +23,21 @@ import com.dandi.nyummy.collection.presentation.scene.CardArt
 import com.dandi.nyummy.collection.presentation.scene.CardHeight
 import com.dandi.nyummy.collection.presentation.scene.CardSceneMotion
 import com.dandi.nyummy.collection.presentation.scene.CardWidth
-import com.dandi.nyummy.collection.presentation.scene.SceneHaptic
-import com.dandi.nyummy.collection.presentation.scene.SceneMetrics
-import com.dandi.nyummy.collection.presentation.scene.SceneSlot
-import com.dandi.nyummy.collection.presentation.scene.SceneStage
-import com.dandi.nyummy.collection.presentation.scene.SceneText
-import com.dandi.nyummy.collection.presentation.scene.SceneWidth
 import com.dandi.nyummy.collection.presentation.scene.cardScene
-import com.dandi.nyummy.collection.presentation.scene.rememberSceneClock
-import com.dandi.nyummy.collection.presentation.scene.reveal
-import com.dandi.nyummy.collection.presentation.scene.textStyle
 import com.dandi.nyummy.common.presentation.cutscene.CutsceneImageRequest
 import com.dandi.nyummy.common.presentation.cutscene.CutsceneSpec
 import com.dandi.nyummy.common.presentation.cutscene.rememberCutsceneImages
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
 import com.dandi.nyummy.common.presentation.designsystem.token.NyummyRewardScenePalette as Palette
+import com.dandi.nyummy.common.presentation.reward.scene.SceneHaptic
+import com.dandi.nyummy.common.presentation.reward.scene.SceneMetrics
+import com.dandi.nyummy.common.presentation.reward.scene.SceneSlot
+import com.dandi.nyummy.common.presentation.reward.scene.SceneStage
+import com.dandi.nyummy.common.presentation.reward.scene.SceneText
+import com.dandi.nyummy.common.presentation.reward.scene.SceneWidth
+import com.dandi.nyummy.common.presentation.reward.scene.rememberSceneClock
+import com.dandi.nyummy.common.presentation.reward.scene.reveal
+import com.dandi.nyummy.common.presentation.reward.scene.textStyle
 
 /**
  * 새 컷신 획득. 식사 기록 직후, 기록 탭 고르기, 식사 상세에서 컷신을 받아 처음 얻었을 때만 뜬다.

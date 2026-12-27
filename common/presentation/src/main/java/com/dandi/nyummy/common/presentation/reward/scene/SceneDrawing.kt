@@ -1,4 +1,4 @@
-package com.dandi.nyummy.collection.presentation.scene
+package com.dandi.nyummy.common.presentation.reward.scene
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -18,7 +18,7 @@ import com.dandi.nyummy.common.presentation.designsystem.token.NyummyRewardScene
  */
 
 /** 가운데에서 옅어지는 타원 빛이나 그림자. [stops]의 마지막은 투명해야 가장자리가 보이지 않는다. */
-internal fun DrawScope.glow(
+fun DrawScope.glow(
     x: Float,
     y: Float,
     radiusX: Float,
@@ -50,7 +50,7 @@ internal fun DrawScope.sprite(image: ImageBitmap, left: Float, top: Float, width
 }
 
 /** 무대 바탕. [gold]만큼 금빛으로 물든다. 화면 전체([width] × [height])를 채운다. */
-internal fun DrawScope.stageBackground(
+fun DrawScope.stageBackground(
     left: Float,
     width: Float,
     height: Float,
@@ -76,7 +76,7 @@ internal fun DrawScope.stageBackground(
 }
 
 /** 바닥에 고인 빛. */
-internal fun DrawScope.floorPool(x: Float, y: Float, radiusX: Float, radiusY: Float, dim: Float, gold: Float = 0f) {
+fun DrawScope.floorPool(x: Float, y: Float, radiusX: Float, radiusY: Float, dim: Float, gold: Float = 0f) {
     val strength = dim.coerceAtMost(1.1f)
     glow(
         x, y, radiusX, radiusY,
@@ -89,7 +89,7 @@ internal fun DrawScope.floorPool(x: Float, y: Float, radiusX: Float, radiusY: Fl
 }
 
 /** 바닥 그림자. */
-internal fun DrawScope.floorShadow(x: Float, y: Float, radiusX: Float, radiusY: Float, alpha: Float) {
+fun DrawScope.floorShadow(x: Float, y: Float, radiusX: Float, radiusY: Float, alpha: Float) {
     glow(
         x, y, radiusX, radiusY,
         0f to Palette.Shadow.copy(alpha = alpha),
@@ -117,7 +117,7 @@ private val Motes = listOf(
 )
 
 /** [x], [y]에서 떠올라 사라지는 빛 알갱이. [elapsed]는 떠오르기 시작한 뒤 지난 시간이다. */
-internal fun DrawScope.lightMotes(elapsed: Float, x: Float, y: Float, maxAlpha: Float, count: Int = Motes.size) {
+fun DrawScope.lightMotes(elapsed: Float, x: Float, y: Float, maxAlpha: Float, count: Int = Motes.size) {
     for (mote in Motes.take(count)) {
         val u = (elapsed - mote.delay) / mote.duration
         if (u <= 0f || u >= 1f) continue
@@ -140,7 +140,7 @@ internal inline fun DrawScope.layer(bounds: Rect, alpha: Float = 1f, draw: DrawS
 }
 
 /** 빛의 세기가 1을 넘어도 되게 알파를 0..1로 자른다. */
-internal fun Color.lit(alpha: Float): Color = copy(alpha = alpha.coerceIn(0f, 1f))
+fun Color.lit(alpha: Float): Color = copy(alpha = alpha.coerceIn(0f, 1f))
 
 /** 두 색을 RGB 값 그대로 섞는다. Compose의 `lerp(Color)`는 다른 색 공간에서 섞어 기준 영상과 색이 달라진다. */
 internal fun mix(from: Color, to: Color, amount: Float): Color = Color(

@@ -1,4 +1,4 @@
-package com.dandi.nyummy.collection.presentation.scene
+package com.dandi.nyummy.common.presentation.reward.scene
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -79,11 +79,11 @@ private fun bezier(p0: Float, p1: Float, p2: Float, p3: Float, u: Float): Float 
 }
 
 /** [time]초에 보일 보유 코인. 코인이 닿을 때마다 [from]에서 [to]로 고르게 오른다. */
-internal fun ChestSceneMotion.balanceAt(time: Float, from: Long, to: Long): Long =
+fun ChestSceneMotion.balanceAt(time: Float, from: Long, to: Long): Long =
     from + (to - from) * coins.count { time >= arrivalOf(it) } / coins.size
 
 /** 코인이 닿을 때마다 보유 코인이 잠깐 커지는 배율. 마지막 코인은 더 크게 튄다. */
-internal fun ChestSceneMotion.walletScaleAt(time: Float): Float = 1f + coins.maxOf { coin ->
+fun ChestSceneMotion.walletScaleAt(time: Float): Float = 1f + coins.maxOf { coin ->
     val u = (time - arrivalOf(coin)) / 0.12f
     val pop = if (u < 0f || u >= 1f) 0f else if (u < 0.38f) u / 0.38f else 1f - (u - 0.38f) / 0.62f
     pop * if (coin.streamOrder == coins.lastIndex) 0.18f else 0.1f

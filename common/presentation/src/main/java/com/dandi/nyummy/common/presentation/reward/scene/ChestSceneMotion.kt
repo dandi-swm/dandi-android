@@ -1,10 +1,10 @@
-package com.dandi.nyummy.collection.presentation.scene
+package com.dandi.nyummy.common.presentation.reward.scene
 
 import androidx.compose.runtime.Immutable
 
 /** 화면 흔들림. [start]부터 [duration]초 동안 폭이 줄며 흔들린다. */
 @Immutable
-internal class CameraShake(
+class CameraShake(
     val start: Float,
     val duration: Float,
     val ampX: Float,
@@ -25,7 +25,7 @@ internal class CameraShake(
  * @property streamOrder 보유 코인으로 빨려 가는 순서
  */
 @Immutable
-internal class SceneCoin(
+class SceneCoin(
     val launchOffset: Float,
     val startDx: Float,
     val apexX: Float,
@@ -46,7 +46,7 @@ internal class SceneCoin(
  * @property flight 코인이 솟았다 떨어지기 시작할 때까지. [stream]은 보유 코인까지 빨려 가는 시간이다
  */
 @Immutable
-internal class ChestSceneMotion(
+class ChestSceneMotion(
     val endSec: Float,
     val chestSize: Float,
     val chestBottom: Float,
@@ -83,7 +83,7 @@ internal class ChestSceneMotion(
 )
 
 /** 묶음 보상. 은색 상자, 코인 12개. */
-internal val BundleChestMotion = ChestSceneMotion(
+val BundleChestMotion = ChestSceneMotion(
     endSec = 2.4f,
     chestSize = 284f,
     chestBottom = 0.90625f,
@@ -170,7 +170,7 @@ internal val BundleChestMotion = ChestSceneMotion(
 )
 
 /** 희귀 묶음 보상. 금색 상자, 코인 20개, 화면이 금빛으로 물들고 흔들린다. */
-internal val RareChestMotion = ChestSceneMotion(
+val RareChestMotion = ChestSceneMotion(
     endSec = 3f,
     chestSize = 290f,
     chestBottom = 0.91406f,

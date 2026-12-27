@@ -1,4 +1,4 @@
-package com.dandi.nyummy.collection.presentation.scene
+package com.dandi.nyummy.common.presentation.reward.scene
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -17,7 +17,7 @@ import kotlin.math.max
 import kotlin.math.sin
 
 /** 상자 장면의 그림. 상자 그림 열 장은 같은 512×512 칸에 맞춰 그려져 있어 같은 자리에 겹치면 맞아떨어진다. */
-internal class ChestImages(
+class ChestImages(
     val closed: ImageBitmap,
     val bodyFront: ImageBitmap,
     val cavityBack: ImageBitmap,
@@ -35,7 +35,7 @@ internal class ChestImages(
  * [time]초의 상자 장면(글자와 버튼 빼고)을 그린다. 뒤에서부터 무대, 바닥, 새어 나오는 빛, 상자 안쪽, 코인 더미, 뚜껑,
  * 빛 알갱이, 상자 안의 코인, 상자 앞면, 밖으로 나온 코인 순서다. [images]를 아직 못 읽었으면 무대만 그린다.
  */
-internal fun DrawScope.chestScene(
+fun DrawScope.chestScene(
     motion: ChestSceneMotion,
     images: ChestImages?,
     isRare: Boolean,
