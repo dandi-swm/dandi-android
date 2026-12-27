@@ -62,6 +62,8 @@ class WithdrawUseCaseTest {
         }
         override suspend fun isMealTutorialRequired(): Boolean = false
         override suspend fun setMealTutorialRequired(required: Boolean) = Unit
+        override suspend fun isMealTutorialSkipped(): Boolean = false
+        override suspend fun setMealTutorialSkipped(skipped: Boolean) = Unit
     }
 
     /** 위젯 기록을 지운 시점에 첫 화면으로 몇 번 갔는지 기록한다. */

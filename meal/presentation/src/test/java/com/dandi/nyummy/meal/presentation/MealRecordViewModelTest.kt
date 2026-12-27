@@ -864,7 +864,27 @@ class MealRecordViewModelTest {
         advanceUntilIdle()
 
         assertTrue(tutorialHelper.skipped)
+        assertTrue(tutorialHelper.mealSkipped)
+        assertTrue(messageHelper.dialogs.isEmpty())
         assertEquals(BACK_TO_HOME, navigationHelper.calls)
+    }
+
+    @Test
+    fun `건너뛰기는 요청이 실패해도 성공했을 때와 같은 분석 이벤트를 한 번씩만 남긴다`() = runTest(testDispatcher) {
+        fun skipAndGetEvents(error: Exception?): List<AnalyticsEvent> {
+            analytics.events.clear()
+            tutorialHelper.mealRequired = true
+            mealRepository.tutorialError = error
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            viewModel.onIntent(MealRecordIntent.TutorialSkip)
+            viewModel.onIntent(MealRecordIntent.TutorialSkipConfirmed)
+            advanceUntilIdle()
+            return analytics.events.toList()
+        }
+
+        assertEquals(listOf(AnalyticsEvent.MealRecordOpen), skipAndGetEvents(error = null))
+        assertEquals(listOf(AnalyticsEvent.MealRecordOpen), skipAndGetEvents(error = IOException("network")))
     }
 
     @Test
@@ -979,6 +999,7 @@ class MealRecordViewModelTest {
         var mealRequired = false
         var started = false
         var skipped = false
+        var mealSkipped = false
         override suspend fun pendingSteps(): Set<TutorialStep> = emptySet()
         override suspend fun startAfterMeal() {
             started = true
@@ -992,6 +1013,10 @@ class MealRecordViewModelTest {
         override suspend fun isMealTutorialRequired() = mealRequired
         override suspend fun setMealTutorialRequired(required: Boolean) {
             mealRequired = required
+        }
+        override suspend fun isMealTutorialSkipped() = mealSkipped
+        override suspend fun setMealTutorialSkipped(skipped: Boolean) {
+            mealSkipped = skipped
         }
     }
 

@@ -47,6 +47,7 @@ internal class FakeResourceHelper : ResourceHelper {
 /** 리소스로 띄운 스낵바만 모아 둔다. */
 internal class RecordingMessageHelper : MessageHelper {
     val snackBarRes = mutableListOf<Int>()
+    val dialogs = mutableListOf<String>()
 
     override val effect: Flow<MessageEffect> = emptyFlow()
     override fun showToast(toastMsg: String) = Unit
@@ -73,7 +74,9 @@ internal class RecordingMessageHelper : MessageHelper {
         cantIgnore: Boolean,
         buttonText: String,
         onClickButton: (() -> Unit)?,
-    ) = Unit
+    ) {
+        dialogs += descText
+    }
 
     override fun showTwoButtonDialog(
         titleText: String?,

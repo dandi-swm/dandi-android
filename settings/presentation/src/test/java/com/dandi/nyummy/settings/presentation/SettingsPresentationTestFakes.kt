@@ -247,4 +247,6 @@ internal object FakeTutorialHelper : TutorialHelper {
     override suspend fun clear() = Unit
     override suspend fun isMealTutorialRequired(): Boolean = false
     override suspend fun setMealTutorialRequired(required: Boolean) = Unit
+    override suspend fun isMealTutorialSkipped(): Boolean = false
+    override suspend fun setMealTutorialSkipped(skipped: Boolean) = Unit
 }

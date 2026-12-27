@@ -71,8 +71,13 @@ class SessionExpiryHandler @Inject constructor(
         )
     }
 
-    /** 새로 로그인했다(로그인, 소셜 로그인, 회원가입 성공). 다음 세션 만료를 다시 처리할 수 있게 한다. */
-    fun onSignedIn() {
+    /**
+     * 새로 로그인했다(로그인, 소셜 로그인, 회원가입 성공). 다음 세션 만료를 다시 처리할 수 있게 한다.
+     * 앞 계정이 튜토리얼 식사를 건너뛴 표시도 지운다. 로그아웃 때 지우지 못했거나 기기 백업에서 되살아난 표시가
+     * 다른 계정으로 이어지면 그 계정은 첫 식사 안내를 보지 못한다.
+     */
+    suspend fun onSignedIn() {
+        runSuspendCatching { tutorialHelper.setMealTutorialSkipped(false) }
         noticeShowing.set(false)
         expired.set(false)
     }

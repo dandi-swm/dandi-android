@@ -597,6 +597,61 @@ class HomeViewModelTest {
         assertEquals(0, state.healthStory?.page)
     }
 
+    @Test
+    fun `건너뛰기 요청이 실패하면 표시를 남기고 건강 이야기를 마친 뒤에도 소개를 다시 띄우지 않는다`() = runTest(testDispatcher) {
+        mealRepository.tutorialMealError = IOException("network")
+        resumeWith(beforeTutorialMeal)
+        viewModel.onIntent(HomeIntent.TutorialSkip)
+        viewModel.onIntent(HomeIntent.TutorialSkipConfirmed)
+        advanceUntilIdle()
+        assertTrue(tutorialHelper.mealSkipped)
+
+        viewModel.onIntent(HomeIntent.TutorialFinished)
+        resumeWith(beforeTutorialMeal)
+
+        assertNull(state.tutorial)
+        assertNull(state.healthStory)
+    }
+
+    @Test
+    fun `건너뛴 표시가 있고 서버가 미완료면 조용히 다시 보내고 성공하면 표시를 지우고 홈 요약을 다시 읽는다`() = runTest(testDispatcher) {
+        tutorialHelper.mealSkipped = true
+        homeRepository.next = { if (mealRepository.tutorialMealCount == 0) beforeTutorialMeal else afterTutorialMeal }
+
+        viewModel.onIntent(HomeIntent.ScreenResumed)
+        advanceUntilIdle()
+
+        assertEquals(1, mealRepository.tutorialMealCount)
+        assertFalse(tutorialHelper.mealSkipped)
+        assertFalse(tutorialHelper.mealRequired)
+        assertTrue(tutorialHelper.pending.isEmpty())
+        assertEquals(2, homeRepository.callCount)
+        assertNull(state.healthStory)
+    }
+
+    @Test
+    fun `다시 보내기가 실패하면 표시를 두고 홈 응답이 이어져도 연달아 보내지 않는다`() = runTest(testDispatcher) {
+        tutorialHelper.mealSkipped = true
+        mealRepository.tutorialMealError = IOException("network")
+
+        repeat(3) { resumeWith(beforeTutorialMeal) }
+
+        assertEquals(1, mealRepository.tutorialMealCount)
+        assertTrue(tutorialHelper.mealSkipped)
+        assertNull(state.tutorial)
+        assertEquals(3, homeRepository.callCount)
+    }
+
+    @Test
+    fun `건너뛴 표시가 있어도 서버가 마쳤다고 하면 보내지 않고 표시만 지운다`() = runTest(testDispatcher) {
+        tutorialHelper.mealSkipped = true
+
+        resumeWith(afterTutorialMeal)
+
+        assertEquals(0, mealRepository.tutorialMealCount)
+        assertFalse(tutorialHelper.mealSkipped)
+    }
+
     // region 새 소식 공지
 
     private val renewal = HomeNoticeVO(id = "renewal", badge = "업데이트", title = "냐미가 새단장을 했어요!", body = "새로 꾸몄어요.")
@@ -867,6 +922,7 @@ class HomeViewModelTest {
     private class FakeTutorialHelper : TutorialHelper {
         val pending = mutableSetOf<TutorialStep>()
         var mealRequired = false
+        var mealSkipped = false
 
         override suspend fun pendingSteps(): Set<TutorialStep> = pending.toSet()
         override suspend fun startAfterMeal() {
@@ -894,6 +950,11 @@ class HomeViewModelTest {
         override suspend fun isMealTutorialRequired(): Boolean = mealRequired
         override suspend fun setMealTutorialRequired(required: Boolean) {
             mealRequired = required
+        }
+
+        override suspend fun isMealTutorialSkipped() = mealSkipped
+        override suspend fun setMealTutorialSkipped(skipped: Boolean) {
+            mealSkipped = skipped
         }
     }
 

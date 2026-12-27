@@ -554,18 +554,19 @@ class MealRecordViewModel @Inject constructor(
 
     /**
      * 건너뛰기를 확정했다. 연출 없이 튜토리얼 식사를 대신 기록해 서버에 마쳤다고 남기고(첫 보상 상자도 받는다),
-     * 냐미 건강 이야기만 남긴 뒤 홈으로 돌아간다. 기록 결과와 상관없이 홈이 건강 이야기를 보인다(실패 안내는 UseCase가 한다).
+     * 냐미 건강 이야기만 남긴 뒤 홈으로 돌아간다. 기록 결과와 상관없이 홈이 건강 이야기를 보인다.
+     * 실패해도 안내하지 않고, 홈이 나중에 다시 보낸다.
      */
     private fun skipTutorial() {
         if (currentState.isFinishing) return
         dispatch(MealRecordReducerEvent.TutorialSkipConfirmChanged(null))
         dispatch(MealRecordReducerEvent.FinishStarted)
         viewModelScope.launch {
-            submitTutorialMeal()
             try {
                 tutorialHelper.skipToHealthStory()
             } catch (_: IOException) {
             }
+            submitTutorialMeal.skip()
             closeToHome()
         }
     }
