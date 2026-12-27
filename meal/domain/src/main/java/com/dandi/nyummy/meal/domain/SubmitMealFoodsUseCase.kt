@@ -13,7 +13,7 @@ import javax.inject.Inject
 
 /** 고른 음식 목록을 보낸 결과. */
 enum class SubmitMealFoodsResult {
-    /** 서버가 받았다. 받은 목록으로 영양 계산을 시작한다. */
+    /** 서버가 받았다. 받은 목록으로 영양 계산을 시작한다. 컷신은 이어서 받기([ClaimMealCutsceneUseCase])로 받는다. */
     ACCEPTED,
 
     /** 더는 고를 수 없는 식사다(이미 영양 계산을 시작했거나 지워졌다). 안내는 이미 했고, 고르기 화면을 닫으면 된다. */
