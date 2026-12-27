@@ -11,6 +11,7 @@ import com.dandi.nyummy.common.domain.helper.PermissionHelper
 import com.dandi.nyummy.common.domain.helper.ResourceHelper
 import com.dandi.nyummy.common.domain.helper.StringResource
 import com.dandi.nyummy.common.domain.navigation.Page
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
 import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigHelper
 import com.dandi.nyummy.common.entity.remoteconfig.VersionCheckVO
 import com.dandi.nyummy.home.domain.HomePage
@@ -44,6 +45,7 @@ class GetIntroUseCase @Inject constructor(
     navigationHelper: NavigationHelper,
     ttiHelper: TTIHelper,
     sessionExpiryHandler: SessionExpiryHandler? = null,
+    private val cutsceneCollectionFeature: CutsceneCollectionFeature? = null,
 ) : BaseUseCase(resourceHelper, messageHelper, navigationHelper, ttiHelper, sessionExpiryHandler) {
 
     /**
@@ -101,6 +103,9 @@ class GetIntroUseCase @Inject constructor(
             // 첫 요청부터 재시도 성공까지가 한 구간이 되어 같은 범위를 재는 TTI 값과 어긋나지 않는다.
             ttiHelper.startTTITimeline(TimelineCategory.API_RESPONSE_TIME)
             remoteConfigHelper.sync()
+            // 아이콘으로 켠 실행은 도감 스위치를 받은 값으로 여기서 정한다. 받지 못했으면 앞서 받아 둔 값, 그것도 없으면 꺼짐이다.
+            // 인트로에는 하단 탭이 없어 바뀌는 것이 보이지 않고, 다음 화면은 정한 뒤에 연다. 이미 정했으면(링크, 되살리기) 그대로다.
+            cutsceneCollectionFeature?.decide()
             val version = remoteConfigHelper.getVersionCheck()
             ttiHelper.endTTITimeline(TimelineCategory.API_RESPONSE_TIME)
             // 버전 확인이 끝나 다음 행동이 정해진 시점이 인트로의 TTI다. 실패하면 여기까지 오지 않아 미완료로 남는다.
