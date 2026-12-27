@@ -68,7 +68,8 @@
 | `/meal/record` | 식사 기록(카메라) |
 | `/history` | 기록 탭 |
 | `/shop` | 상점 탭 |
-| `/room` | 마이룸 탭 |
+| `/collection` | 컬렉션 탭(냐미 이야기 도감) |
+| `/room` | 마이룸 |
 | `/mailbox` | 우편함 |
 | `/settings` | 설정 |
 | `/settings/meal-time` | 식사 시간 설정 |
