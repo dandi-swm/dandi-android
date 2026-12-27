@@ -84,6 +84,7 @@
     <string name="msg_meal_foods_meal_gone">This meal record is gone</string>
     <string name="msg_meal_foods_submit_failed">Couldn\'t send the food list. Please try again</string>
     <string name="msg_meal_foods_load_failed">Couldn\'t load the food list. Please try again</string>
+    <string name="msg_cutscene_claim_failed">Couldn\'t load the story. Please try again in a moment.</string>
 
     <!-- 기록 -->
     <string name="msg_history_meal_already_deleted">This record has already been deleted</string>

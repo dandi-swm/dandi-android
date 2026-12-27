@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.domain
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.domain.error.HttpResponseException
 import com.dandi.nyummy.common.domain.error.HttpResponseStatus
 import com.dandi.nyummy.common.domain.helper.StringResource
@@ -151,6 +152,8 @@ class MealFoodUseCasesTest {
             error?.let { throw it }
             submitted += mealId to foods
         }
+
+        override suspend fun claimCutscene(mealId: Long): MealCutsceneResultVO? = null
 
         override suspend fun cancelMeal(mealId: Long) {
             error?.let { throw it }

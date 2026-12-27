@@ -1,5 +1,6 @@
 package com.dandi.nyummy.meal.presentation
 
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.domain.helper.MessageHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
 import com.dandi.nyummy.common.domain.helper.ResourceHelper
@@ -120,6 +121,25 @@ internal class FakeMealFoodRepository : MealFoodRepository {
         submitGate?.await()
         submitError?.let { throw it }
         submitted += mealId to foods
+    }
+
+    /** 받기가 줄 컷신. 기본은 1번이고, null이면 숫자가 아닌 id가 온 것이다. */
+    var claimCutscene: MealCutsceneResultVO? = MealCutsceneResultVO(cutsceneId = 1)
+
+    /** 받기가 던질 오류. 차례대로 하나씩 꺼내 던지고, 비면 [claimCutscene]을 준다. */
+    val claimErrors = ArrayDeque<Exception>()
+
+    /** 받기 응답을 붙잡아 두는 문. 시간 초과를 볼 때 쓴다. */
+    var claimGate: CompletableDeferred<Unit>? = null
+
+    /** 받기를 부른 식사 id. */
+    val claimed = mutableListOf<Long>()
+
+    override suspend fun claimCutscene(mealId: Long): MealCutsceneResultVO? {
+        claimed += mealId
+        claimGate?.await()
+        claimErrors.removeFirstOrNull()?.let { throw it }
+        return claimCutscene
     }
 
     override suspend fun cancelMeal(mealId: Long) {
