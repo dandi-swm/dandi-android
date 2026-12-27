@@ -33,6 +33,9 @@ import com.dandi.nyummy.common.presentation.designsystem.component.NyummyBottomC
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyCircularProgress
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyCircularProgressSize
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyRewardRow
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummySpinner
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummyStateAction
+import com.dandi.nyummy.common.presentation.designsystem.component.NyummyStateSurface
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummySwipeToDelete
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyText
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyTopBar
@@ -200,6 +203,18 @@ private fun MailItemsContent(
                         }
                     }
                 }
+            } else if (items.isLoadFailed) {
+                NyummyStateSurface.Error(
+                    voice = stringResource(R.string.mailbox_load_failed_voice),
+                    message = stringResource(R.string.mailbox_load_failed_message),
+                    retry = NyummyStateAction(stringResource(R.string.mailbox_load_retry)) { onIntent(MailboxIntent.RetryLoad) },
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            } else {
+                NyummySpinner(
+                    contentDescription = stringResource(R.string.mailbox_loading),
+                    modifier = Modifier.align(Alignment.Center),
+                )
             }
         }
         if (items.hasUnclaimed) {
@@ -270,5 +285,13 @@ private fun MailboxScreenPreview() {
 private fun MailboxScreenEmptyPreview() {
     NyummyTheme {
         MailboxScreen(uiState = MailboxUIState(items = MailItemsUiState(isLoaded = true)), onIntent = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun MailboxScreenLoadFailedPreview() {
+    NyummyTheme {
+        MailboxScreen(uiState = MailboxUIState(items = MailItemsUiState(isLoadFailed = true)), onIntent = {})
     }
 }

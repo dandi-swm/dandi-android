@@ -4,6 +4,12 @@ import com.dandi.nyummy.common.presentation.mvi.ReducerEvent
 import kotlinx.collections.immutable.ImmutableList
 
 sealed interface MailboxReducerEvent : ReducerEvent {
+    /** 우편을 첫 묶음부터 읽기 시작했다. */
+    data object MailsLoadStarted : MailboxReducerEvent
+
+    /** 첫 묶음을 읽지 못했다. 받아 둔 목록이 있으면 그대로 둔다. */
+    data object MailsLoadFailed : MailboxReducerEvent
+
     /** 우편 첫 묶음부터 다시 읽었다. 목록을 [mails]로 바꾼다. */
     data class MailsLoaded(
         val mails: ImmutableList<MailRowUiModel>,
