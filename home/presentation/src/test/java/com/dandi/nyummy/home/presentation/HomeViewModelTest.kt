@@ -73,6 +73,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -693,7 +694,8 @@ class HomeViewModelTest {
         assertTrue(tutorialHelper.mealSkipped)
         assertEquals(emptyList<Int>(), acquiredCutscenes.ids)
         assertNull(state.tutorial)
-        assertEquals(3, homeRepository.callCount)
+        // 화면이 보일 때 세 번, 서버에 늦게 남았는지 다시 확인하느라 한 번.
+        assertEquals(4, homeRepository.callCount)
     }
 
     @Test
@@ -717,13 +719,34 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `건너뛴 표시가 있어도 서버가 마쳤다고 하면 보내지 않고 표시만 지운다`() = runTest(testDispatcher) {
+    fun `건너뛴 식사가 돌아온 뒤에야 서버에 남아도 홈을 나갔다 오지 않고 빨간 점을 켠다`() = runTest(testDispatcher) {
+        tutorialHelper.mealSkipped = true
+        mealRepository.tutorialMealError = HttpResponseException(
+            status = HttpResponseStatus.create(409),
+            rawCode = 409,
+            errorRequestUrl = "",
+            cause = Throwable("api.common.requestConflict"),
+        )
+        homeRepository.next = { if (homeRepository.callCount == 1) beforeTutorialMeal else afterTutorialMeal }
+
+        viewModel.onIntent(HomeIntent.ScreenResumed)
+        runCurrent()
+        assertEquals(emptyList<Int>(), acquiredCutscenes.ids)
+
+        advanceUntilIdle()
+        assertEquals(listOf(1), acquiredCutscenes.ids)
+        assertFalse(tutorialHelper.mealSkipped)
+    }
+
+    @Test
+    fun `건너뛴 표시가 있어도 서버가 마쳤다고 하면 보내지 않고 표시를 지우고 빨간 점을 켠다`() = runTest(testDispatcher) {
         tutorialHelper.mealSkipped = true
 
         resumeWith(afterTutorialMeal)
 
         assertEquals(0, mealRepository.tutorialMealCount)
         assertFalse(tutorialHelper.mealSkipped)
+        assertEquals(listOf(1), acquiredCutscenes.ids)
     }
 
     // region 새 소식 공지

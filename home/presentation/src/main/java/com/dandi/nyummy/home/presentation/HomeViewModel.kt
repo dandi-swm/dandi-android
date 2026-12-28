@@ -41,6 +41,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -79,6 +80,9 @@ class HomeViewModel @Inject constructor(
     private var catAnimationsJob: Job? = null
     private var tutorialJob: Job? = null
     private var tutorialRecordJob: Job? = null
+
+    /** 건너뛴 튜토리얼 식사가 서버에 늦게 남았는지 홈 요약으로 다시 확인했는지. 이 화면에서 한 번만 한다. */
+    private var hasRecheckedSkippedMeal = false
 
     /** 새 소식 공지를 띄울지 정하는 일. 홈 요약을 처음 받은 뒤 한 번만 한다. */
     private var noticeJob: Job? = null
@@ -296,7 +300,13 @@ class HomeViewModel @Inject constructor(
             tutorialRecordJob?.join()
             val isMealSkipped = tutorialHelper.isMealTutorialSkipped()
             if (isMealSkipped) {
-                if (summary.isTutorialCompleted) tutorialHelper.setMealTutorialSkipped(false) else resendSkippedTutorialMeal()
+                if (summary.isTutorialCompleted) {
+                    // 식사 기록 화면이 답을 다 기다리지 못하고 돌아왔지만 서버에는 남아 있었다. 이때도 빨간 점을 켠다.
+                    tutorialHelper.setMealTutorialSkipped(false)
+                    notifyTutorialCutsceneAcquired()
+                } else {
+                    resendSkippedTutorialMeal()
+                }
             }
             val pending = tutorialHelper.pendingSteps()
             val stage = when {
@@ -333,13 +343,19 @@ class HomeViewModel @Inject constructor(
     /**
      * 건너뛰었지만 서버에 남기지 못한 튜토리얼 식사를 다시 보낸다. 화면은 기다리지 않고, 얼마나 자주 보낼지는 UseCase가 정한다.
      * 서버에 남았으면(이미 마쳤다는 응답 포함) 하단 탭 빨간 점을 켜고, 홈 요약을 다시 읽어 첫 보상 상자가 온 우편 버튼에 배지를 단다.
-     * 실패하면 아무것도 보이지 않는다.
+     * 실패하면 아무것도 보이지 않는다. 다만 앞 요청을 서버가 아직 처리하는 중이라 실패했을 수 있어, 도감이 켜져 있으면 잠시 뒤
+     * 홈 요약을 한 번만 더 읽는다. 그사이 서버에 남았으면 [updateTutorial]이 빨간 점을 켠다.
      */
     private fun resendSkippedTutorialMeal() {
         viewModelScope.launch {
-            if (!submitTutorialMeal.resendSkipped()) return@launch
-            notifyTutorialCutsceneAcquired()
-            loadSummary()
+            if (submitTutorialMeal.resendSkipped()) {
+                notifyTutorialCutsceneAcquired()
+                loadSummary()
+            } else if (cutsceneCollectionFeature.isEnabled && !hasRecheckedSkippedMeal) {
+                hasRecheckedSkippedMeal = true
+                delay(SKIPPED_MEAL_RECHECK_MILLIS)
+                if (isScreenShown.value) loadSummary()
+            }
         }
     }
 
@@ -576,6 +592,8 @@ class HomeViewModel @Inject constructor(
     }
 
     private companion object {
+        /** 건너뛴 튜토리얼 식사를 서버가 마저 처리하기를 기다렸다가 다시 확인하기까지. */
+        const val SKIPPED_MEAL_RECHECK_MILLIS = 5_000L
         const val REACTION_REST_MILLIS = 600L
         const val TAP_BURST_WINDOW_MILLIS = 2_000L
         const val TAP_BURST_COUNT = 5
