@@ -59,6 +59,12 @@ class MailboxViewModel @Inject constructor(
     /** 받기 장면을 막 닫은 동안([CLAIM_BLOCK_MILLIS]) 돈다. */
     private var claimBlockJob: Job? = null
 
+    /** 서버에 보내고 답을 기다리는 지우기와 되돌리기 수. */
+    private var rowChangeCount = 0
+
+    /** 지우거나 받는 동안 목록 읽기를 멈췄거나 미뤘다. 끝나면 다시 읽는다. */
+    private var needsReload = false
+
     override fun onIntent(intent: MailboxIntent) {
         when (intent) {
             MailboxIntent.ScreenResumed -> loadMails()
@@ -151,8 +157,11 @@ class MailboxViewModel @Inject constructor(
     /**
      * 우편 첫 묶음부터 다시 읽는다. 이미 받아 둔 만큼(서버 최대치까지)을 한 번에 읽어 스크롤 위치를 지킨다.
      * 연결이 끊겨 바로 실패해도 다시 시도한 것이 보이게, [isRetry]면 안내를 [RETRY_LOADING_MILLIS] 뒤에 다시 띄운다.
+     * 지우거나 받는 중이면 끝난 뒤에 읽는다. 그 전에 읽은 목록에는 지우거나 받은 우편이 옛 모습으로 들어 있을 수 있다.
      */
     private fun loadMails(isRetry: Boolean = false, commonErrors: CommonErrorPolicy = CommonErrorPolicy.ALL) {
+        needsReload = isChangingMails()
+        if (needsReload) return
         mailLoadJob?.cancel()
         if (mailLoadMoreJob?.isActive == true) {
             mailLoadMoreJob?.cancel()
@@ -172,6 +181,30 @@ class MailboxViewModel @Inject constructor(
                     dispatch(MailboxReducerEvent.MailsLoadFailed)
                 }
         }
+    }
+
+    private fun isChangingMails(): Boolean = rowChangeCount > 0 || currentState.boxOpening != null
+
+    /** 우편을 지우거나 받기 시작하면, 그 전에 보낸 목록 읽기를 멈춘다. 늦게 온 옛 목록이 바뀐 우편을 되살리지 않게 한다. */
+    private fun stopLoadingMails() {
+        if (mailLoadJob?.isActive != true) return
+        mailLoadJob?.cancel()
+        needsReload = true
+    }
+
+    /** 지우기와 받기가 모두 끝났으면 멈추거나 미룬 목록을 읽는다. */
+    private fun reloadMailsIfNeeded() {
+        if (needsReload && !isChangingMails()) loadMails()
+    }
+
+    private fun startRowChange() {
+        rowChangeCount++
+        stopLoadingMails()
+    }
+
+    private fun finishRowChange() {
+        rowChangeCount--
+        reloadMailsIfNeeded()
     }
 
     /**
@@ -242,6 +275,7 @@ class MailboxViewModel @Inject constructor(
         val row = items.mails.firstOrNull { it.mailId == mailId } ?: return
         if (row.isClaimed || items.isClaiming(mailId) || currentState.boxOpening != null || claimBlockJob?.isActive == true) return
         val chest = row.chest()
+        stopLoadingMails()
         dispatch(MailboxReducerEvent.MailClaimStarted(mailId))
         dispatch(
             MailboxReducerEvent.BoxOpeningStarted(
@@ -294,7 +328,7 @@ class MailboxViewModel @Inject constructor(
         if (opening.failure == null) {
             if (opening.isClaimAll) {
                 dispatch(MailboxReducerEvent.ClaimAllFinished(isClaimed = true))
-                loadMails()
+                needsReload = true
             } else {
                 dispatch(MailboxReducerEvent.MailClaimFinished(opening.mailId, isClaimed = true))
             }
@@ -303,7 +337,10 @@ class MailboxViewModel @Inject constructor(
         val tutorial = currentState.tutorial?.takeIf { it.isWaitingForBox }
         when (opening.failure) {
             // 안내대로 상자를 열어 끝까지 봤다.
-            null -> if (tutorial != null) finishMailboxStep()
+            null -> {
+                if (tutorial != null) finishMailboxStep()
+                reloadMailsIfNeeded()
+            }
             BoxOpeningFailure.AlreadyGone -> {
                 // 안내하던 상자가 사라졌다. 목록을 다시 받은 뒤 새로 고른다.
                 if (tutorial != null) dispatch(MailboxReducerEvent.TutorialChanged(null))
@@ -328,6 +365,7 @@ class MailboxViewModel @Inject constructor(
         val items = currentState.items
         if (items.isClaimingAll || !items.hasUnclaimed || currentState.boxOpening != null || claimBlockJob?.isActive == true) return
         val chest = items.mails.filterNot { it.isClaimed }.mapNotNull { it.chest() }.maxOrNull()
+        stopLoadingMails()
         dispatch(MailboxReducerEvent.ClaimAllStarted)
         dispatch(
             MailboxReducerEvent.BoxOpeningStarted(
@@ -359,6 +397,7 @@ class MailboxViewModel @Inject constructor(
         if (index < 0) return
         val row = currentState.items.mails[index]
         if (!row.isClaimed) return
+        startRowChange()
         dispatch(MailboxReducerEvent.MailRemoved(mailId))
         viewModelScope.launch {
             deleteMail(mailId)
@@ -373,17 +412,23 @@ class MailboxViewModel @Inject constructor(
                     dispatch(MailboxReducerEvent.MailRestored(row, index))
                     messageHelper.showSnackBar(iconType = IconType.ERROR, messageRes = R.string.mailbox_delete_failed)
                 }
+            finishRowChange()
         }
     }
 
     /** 우편 되돌리기. 화면에는 바로 되살리고, 스낵바는 화면을 떠난 뒤에도 눌릴 수 있어 복구 요청은 [ioScope]에서 보낸다. */
     private fun undoDeleteMail(row: MailRowUiModel, index: Int) {
+        startRowChange()
         dispatch(MailboxReducerEvent.MailRestored(row, index))
-        ioScope.launch {
+        val restoring = ioScope.launch {
             restoreMail(row.mailId).onFailure {
                 dispatch(MailboxReducerEvent.MailRemoved(row.mailId))
                 messageHelper.showSnackBar(iconType = IconType.ERROR, messageRes = R.string.mailbox_restore_failed)
             }
+        }
+        viewModelScope.launch {
+            restoring.join()
+            finishRowChange()
         }
     }
 

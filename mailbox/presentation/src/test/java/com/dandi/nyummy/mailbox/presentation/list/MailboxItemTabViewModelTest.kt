@@ -476,6 +476,69 @@ class MailboxItemTabViewModelTest {
     }
 
     @Test
+    fun `지우기 전에 보낸 목록 읽기가 늦게 와도 지운 우편이 되살아나지 않는다`() = runTest(testDispatcher) {
+        repository.mailPage = MailPageVO(mails = listOf(mail(1, isClaimed = true), mail(2)))
+        val viewModel = loadedViewModel()
+        val lateMails = holdNextMails(viewModel)
+
+        viewModel.onIntent(MailboxIntent.DeleteMail(1))
+        assertEquals(listOf(2L), viewModel.uiState.value.items.mails.map { it.mailId })
+        lateMails.complete(MailPageVO(mails = listOf(mail(1, isClaimed = true), mail(2))))
+        advanceUntilIdle()
+
+        // 멈춘 읽기는 지운 뒤에 다시 한다.
+        assertEquals(3, repository.mailRequests.size)
+        assertEquals(listOf(2L, 3L), viewModel.uiState.value.items.mails.map { it.mailId })
+    }
+
+    @Test
+    fun `되돌리기 전에 보낸 목록 읽기가 늦게 와도 되살린 우편이 사라지지 않는다`() = runTest(testDispatcher) {
+        repository.mailPage = MailPageVO(mails = listOf(mail(2, isClaimed = true), mail(3)))
+        val viewModel = loadedViewModel()
+        viewModel.onIntent(MailboxIntent.DeleteMail(2))
+        advanceUntilIdle()
+        val lateMails = holdNextMails(viewModel)
+
+        messageHelper.snackBars.single().onClickCTA?.invoke()
+        lateMails.complete(MailPageVO(mails = listOf(mail(3))))
+        runCurrent()
+
+        assertEquals(listOf(2L, 3L), viewModel.uiState.value.items.mails.map { it.mailId })
+    }
+
+    @Test
+    fun `받기 전에 보낸 목록 읽기가 늦게 와도 받은 우편이 받기 전으로 돌아가지 않는다`() = runTest(testDispatcher) {
+        repository.mailPage = MailPageVO(mails = listOf(mail(2)))
+        repository.claimOverride = { RewardVO(coin = RewardCoinVO(quantity = 10)) }
+        val viewModel = loadedViewModel()
+        val lateMails = holdNextMails(viewModel)
+
+        viewModel.onIntent(MailboxIntent.ClaimMail(2))
+        runCurrent()
+        // 장면이 떠 있는 동안 화면이 다시 보여도 장면을 닫은 뒤에 읽는다.
+        viewModel.onIntent(MailboxIntent.ScreenResumed)
+        runCurrent()
+        assertEquals(2, repository.mailRequests.size)
+
+        viewModel.onIntent(MailboxIntent.CloseBoxOpening)
+        lateMails.complete(MailPageVO(mails = listOf(mail(2))))
+        assertTrue(viewModel.uiState.value.items.mails.single().isClaimed)
+
+        advanceUntilIdle()
+        assertEquals(3, repository.mailRequests.size)
+    }
+
+    /** 화면이 다시 보여 보낸 목록 읽기의 답을 붙잡아 둔다. 그 뒤의 읽기는 우편 2(받음)와 3을 바로 준다. */
+    private fun TestScope.holdNextMails(viewModel: MailboxViewModel): CompletableDeferred<MailPageVO> {
+        val held = CompletableDeferred<MailPageVO>()
+        repository.mailsOverride = { held.await() }
+        viewModel.onIntent(MailboxIntent.ScreenResumed)
+        runCurrent()
+        repository.mailsOverride = { MailPageVO(mails = listOf(mail(2, isClaimed = true), mail(3))) }
+        return held
+    }
+
+    @Test
     fun `보상 상자를 열면 바로 그 상자로 연출을 시작하고 응답이 오면 받은 보상으로 열린다`() = runTest(testDispatcher) {
         repository.mailPage = MailPageVO(mails = listOf(box(1, imageId = 2L)))
         val gate = CompletableDeferred<RewardVO>()
