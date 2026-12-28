@@ -142,8 +142,6 @@ class HomeViewModel @Inject constructor(
             HomeIntent.ClickMail -> navigationHelper.navigateTo(MailboxPage)
             HomeIntent.ClickNotice -> Unit
             HomeIntent.ClickSettings -> navigationHelper.navigateTo(SettingsPage)
-            HomeIntent.ToggleUiHidden ->
-                dispatch(HomeReducerEvent.UiHiddenChanged(hidden = !currentState.isUiHidden))
             HomeIntent.ClickCat -> onCatTapped()
             is HomeIntent.CatLineRevealed -> dispatch(HomeReducerEvent.CatLineRevealed(intent.lineId))
             is HomeIntent.CatMotionFinished -> if (intent.playId == currentState.catPlayId) finishCatMotion()
@@ -192,7 +190,6 @@ class HomeViewModel @Inject constructor(
                 showsMailBadge = event.summary.hasMailboxBadge,
                 isSummaryLoaded = true,
             )
-            is HomeReducerEvent.UiHiddenChanged -> state.copy(isUiHidden = event.hidden)
             HomeReducerEvent.CatAnimationsLoaded -> state.copy(isCatAnimationFailed = false)
             HomeReducerEvent.CatAnimationsLoadFailed -> state.copy(isCatAnimationFailed = true)
             is HomeReducerEvent.CatMotionChanged -> state.copy(

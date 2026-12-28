@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -61,6 +63,13 @@ class HomeScreenTest {
         composeRule.onNodeWithText(NumberFormat.getIntegerInstance().format(1240), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.home_streak_days, 7), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText(catText(R.string.home_streak_message), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun 냐미를_받기_전_홈에서_누를_수_있는_것은_지갑과_우편과_설정뿐이다() {
+        setScreen(HomeUIState(summary = recordedSummary))
+
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(3)
     }
 
     // 테스트에서는 시트를 받지 못해 기본 냐미로 대신 그려진다.

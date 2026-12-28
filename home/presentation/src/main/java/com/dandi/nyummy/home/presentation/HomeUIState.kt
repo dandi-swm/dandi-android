@@ -14,7 +14,6 @@ import kotlinx.collections.immutable.ImmutableList
  *
  * @property summary HUD에 그릴 요약 정보와 냐미 상태를 고르는 오늘 기록 횟수
  * @property isSummaryLoaded 홈 요약을 한 번이라도 받았다. 요약이 그려졌는지 화면이 알리는 데(홈 TTI) 쓴다.
- * @property isUiHidden 눈 버튼으로 코인, 연속 기록, 말풍선, 하단 내비를 숨기고 냐미와 방만 보여 주는 중
  * @property isCatAnimationFailed 냐미 애니메이션을 받지 못했다(고양이가 없거나 서버, 네트워크 실패). 기본 냐미로 대신한다.
  * @property catState 지금 냐미 동작을 고른 상황. 애니메이션을 읽기 전에는 null
  * @property catPlayId 동작을 새로 고를 때마다 바뀐다
@@ -33,7 +32,6 @@ import kotlinx.collections.immutable.ImmutableList
 data class HomeUIState(
     val summary: HomeSummaryVO = HomeSummaryVO.empty,
     val isSummaryLoaded: Boolean = false,
-    val isUiHidden: Boolean = false,
     val isCatAnimationFailed: Boolean = false,
     val catState: CatState? = null,
     val catPlayId: Int = 0,

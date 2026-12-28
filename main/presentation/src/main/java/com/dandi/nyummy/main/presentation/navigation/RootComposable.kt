@@ -44,8 +44,6 @@ import com.dandi.nyummy.common.presentation.designsystem.component.NyummySnackba
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyToastHost
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyToastHostState
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
-import com.dandi.nyummy.common.presentation.helper.BottomBarVisibility
-import com.dandi.nyummy.common.presentation.helper.LocalBottomBarVisibility
 import com.dandi.nyummy.common.presentation.helper.LocalMessageHelper
 import com.dandi.nyummy.common.presentation.helper.LocalNavigationHelper
 import com.dandi.nyummy.history.domain.HistoryPage
@@ -153,9 +151,7 @@ fun RootComposable(
     val onMealRecordClick = { navigationHelper.navigateTo(MealRecordPage) }
 
     val drawsBehindSystemBars = currentRoute?.drawsBehindSystemBars == true
-    // 홈 눈 버튼처럼 화면이 잠시 하단 내비를 숨길 수 있다.
-    val bottomBarVisibility = remember { BottomBarVisibility() }
-    val showsBottomBar = currentRoute?.isBottomTab == true && currentTabIndex >= 0 && !bottomBarVisibility.isHidden
+    val showsBottomBar = currentRoute?.isBottomTab == true && currentTabIndex >= 0
     CompositionLocalProvider(LocalCoachMarkHost provides coachMarkHost) {
         Box(modifier = modifier.fillMaxSize()) {
             Scaffold(
@@ -209,12 +205,10 @@ fun RootComposable(
                     }
                 }
             ) { innerPadding ->
-                CompositionLocalProvider(LocalBottomBarVisibility provides bottomBarVisibility) {
-                    AppNavHost(
-                        backStack = backStack,
-                        modifier = if (currentRoute?.drawsBehindBottomBar == true) Modifier else Modifier.padding(innerPadding),
-                    )
-                }
+                AppNavHost(
+                    backStack = backStack,
+                    modifier = if (currentRoute?.drawsBehindBottomBar == true) Modifier else Modifier.padding(innerPadding),
+                )
             }
             CoachMarkLayer(host = coachMarkHost)
         }

@@ -16,9 +16,6 @@ sealed interface HomeReducerEvent : ReducerEvent {
         val room: HomeRoomUiModel,
     ) : HomeReducerEvent
 
-    /** 눈 버튼으로 화면 요소를 숨기거나 다시 보였다. */
-    data class UiHiddenChanged(val hidden: Boolean) : HomeReducerEvent
-
     data object CatAnimationsLoaded : HomeReducerEvent
 
     data object CatAnimationsLoadFailed : HomeReducerEvent

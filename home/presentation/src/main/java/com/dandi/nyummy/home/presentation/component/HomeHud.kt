@@ -205,12 +205,12 @@ internal fun HomeStreakBanner(
 }
 
 /** 코인 칸 높이. 숫자(number/l, AndongKaturi)가 위아래로 잘리지 않게 내용(38)보다 넉넉히 둔다. */
-internal val HudHeight = 56.dp
+private val HudHeight = 56.dp
 private val HudActionSize = 40.dp
 private val HudIconSize = 22.dp
 private val CoinSize = 24.dp
 private val DotSize = 9.dp
-internal val StreakHeight = 44.dp
+private val StreakHeight = 44.dp
 
 @Preview(showBackground = true, widthDp = 390)
 @Composable
