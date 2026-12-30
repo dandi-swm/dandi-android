@@ -33,12 +33,14 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.collection.entity.CutsceneBundleProgressVO
+import com.dandi.nyummy.collection.entity.CutsceneBundleRewardStatus
 import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
 import com.dandi.nyummy.collection.entity.CutsceneVO
 import com.dandi.nyummy.collection.presentation.R
 import com.dandi.nyummy.collection.presentation.component.CollectedCutsceneSheet
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleChips
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleRow
+import com.dandi.nyummy.collection.presentation.component.CollectionClaimedStage
 import com.dandi.nyummy.collection.presentation.component.CollectionHeader
 import com.dandi.nyummy.collection.presentation.component.CollectionOverviewSheet
 import com.dandi.nyummy.collection.presentation.component.CutsceneCard
@@ -175,6 +177,13 @@ internal fun CollectionScreen(
             onDismiss = dismiss,
         )
         null -> Unit
+    }
+    uiState.claimedReward?.let { reward ->
+        CollectionClaimedStage(
+            progress = uiState.progressOf(reward.bundle),
+            balance = reward.balance,
+            onContinue = { onIntent(CollectionIntent.DismissClaimed) },
+        )
     }
 }
 
