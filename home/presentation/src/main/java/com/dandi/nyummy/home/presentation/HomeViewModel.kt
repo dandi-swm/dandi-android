@@ -126,6 +126,7 @@ class HomeViewModel @Inject constructor(
         when (intent) {
             HomeIntent.ScreenResumed -> {
                 isScreenShown.value = true
+                hideIntroIfMealSkipped()
                 loadSummary()
                 loadCatAnimationsIfNeeded()
                 refreshCatWeightIfChanged()
@@ -278,6 +279,7 @@ class HomeViewModel @Inject constructor(
      * 건너뛴 직후(냐미 건강 이야기만 남음) → 튜토리얼 식사 전 소개 → 우편 버튼 → 마이룸 탭 → 냐미 건강 이야기 순으로 본다.
      * 기능 플래그가 꺼진 기능의 단계는 그 자리에서 마친다. 나중에 켜져도 지난 사용자에게 갑자기 뜨지 않게 한다.
      * 서버의 튜토리얼 완료 여부는 식사 기록 화면이 읽을 수 있게 [TutorialHelper]에 옮겨 둔다.
+     * 이 기기에서 튜토리얼 식사를 건너뛴 표시가 있으면 서버가 미완료라고 해도 소개를 띄우지 않고, 조용히 다시 보낸다.
      */
     private fun updateTutorial(summary: HomeSummaryVO) {
         if (currentState.healthStory != null || tutorialJob?.isActive == true) return
@@ -285,6 +287,10 @@ class HomeViewModel @Inject constructor(
             tutorialHelper.setMealTutorialRequired(!summary.isTutorialCompleted)
             // 방금 마친 단계를 기록하는 중이면 끝난 뒤에 고른다. 그래야 같은 안내가 다시 뜨지 않는다.
             tutorialRecordJob?.join()
+            val isMealSkipped = tutorialHelper.isMealTutorialSkipped()
+            if (isMealSkipped) {
+                if (summary.isTutorialCompleted) tutorialHelper.setMealTutorialSkipped(false) else resendSkippedTutorialMeal()
+            }
             val pending = tutorialHelper.pendingSteps()
             val stage = when {
                 TutorialStep.HEALTH_STORY in pending && pending.none { it in StepsBeforeStory } -> {
@@ -292,7 +298,7 @@ class HomeViewModel @Inject constructor(
                     dispatch(HomeReducerEvent.HealthStoryChanged(HomeHealthStoryUiState()))
                     return@launch
                 }
-                !summary.isTutorialCompleted -> HomeTutorialStage.Intro
+                !summary.isTutorialCompleted && !isMealSkipped -> HomeTutorialStage.Intro
                 TutorialStep.MAILBOX in pending -> HomeTutorialStage.MailPointer
                 TutorialStep.ROOM in pending -> HomeTutorialStage.RoomTabPointer
                 TutorialStep.HOME_ROOM_SAVED in pending -> HomeTutorialStage.RoomSaved
@@ -302,6 +308,27 @@ class HomeViewModel @Inject constructor(
             if (current?.stage == stage) return@launch
             dispatch(HomeReducerEvent.TutorialChanged(stage?.let { HomeTutorialUiState(it) }))
         }
+    }
+
+    /**
+     * 식사 기록 화면에서 건너뛰고 돌아왔으면 전에 띄운 소개를 바로 내린다. 홈 요약을 받지 못해도 첫 기록 안내가 남지 않게 한다.
+     * 다음에 보일 안내는 홈 요약을 받은 뒤 [updateTutorial]이 고른다.
+     */
+    private fun hideIntroIfMealSkipped() {
+        if (currentState.tutorial?.stage != HomeTutorialStage.Intro) return
+        viewModelScope.launch {
+            if (tutorialHelper.isMealTutorialSkipped() && currentState.tutorial?.stage == HomeTutorialStage.Intro) {
+                dispatch(HomeReducerEvent.TutorialChanged(null))
+            }
+        }
+    }
+
+    /**
+     * 건너뛰었지만 서버에 남기지 못한 튜토리얼 식사를 다시 보낸다. 화면은 기다리지 않고, 얼마나 자주 보낼지는 UseCase가 정한다.
+     * 성공하면 홈 요약을 다시 읽어 첫 보상 상자가 온 우편 버튼에 배지를 단다. 실패하면 아무것도 보이지 않는다.
+     */
+    private fun resendSkippedTutorialMeal() {
+        viewModelScope.launch { if (submitTutorialMeal.resendSkipped()) loadSummary() }
     }
 
     /** 다음 대사로 넘긴다. 방 저장 안내를 끝까지 보면 그 단계를 마치고 냐미 건강 이야기를 보인다. */
@@ -342,8 +369,9 @@ class HomeViewModel @Inject constructor(
     }.toImmutableList()
 
     /**
-     * 건너뛰기를 확정했다. 튜토리얼 식사 전이면 튜토리얼 식사를 대신 기록해 서버에 마쳤다고 남긴다(실패 안내는 UseCase가 한다).
-     * 결과와 상관없이 냐미 건강 이야기만 남기고 바로 보인다.
+     * 건너뛰기를 확정했다. 튜토리얼 식사 전이면 튜토리얼 식사를 대신 기록해 서버에 마쳤다고 남긴다.
+     * 결과와 상관없이 냐미 건강 이야기만 남기고 바로 보인다. 실패해도 안내하지 않고 다음 홈에서 다시 보낸다.
+     * 응답이 늦어도 이미 본 건강 이야기가 되살아나지 않게, 남은 단계를 먼저 저장한다.
      */
     private fun skipTutorial() {
         dispatch(HomeReducerEvent.TutorialSkipConfirmChanged(null))
@@ -351,8 +379,8 @@ class HomeViewModel @Inject constructor(
         dispatch(HomeReducerEvent.HealthStoryChanged(HomeHealthStoryUiState()))
         val beforeMeal = !currentState.summary.isTutorialCompleted
         tutorialRecordJob = viewModelScope.launch {
-            if (beforeMeal) submitTutorialMeal()
             tutorialHelper.skipToHealthStory()
+            if (beforeMeal) submitTutorialMeal.skip()
         }
     }
 

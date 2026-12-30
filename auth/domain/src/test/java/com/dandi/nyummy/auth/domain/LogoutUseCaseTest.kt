@@ -50,6 +50,8 @@ class LogoutUseCaseTest {
             }
             override suspend fun isMealTutorialRequired(): Boolean = false
             override suspend fun setMealTutorialRequired(required: Boolean) = Unit
+            override suspend fun isMealTutorialSkipped(): Boolean = false
+            override suspend fun setMealTutorialSkipped(skipped: Boolean) = Unit
         },
         widgetHelper = RecordingWidgetHelper(onCall = { calls += "widget:${navigationHelper.initialCount}" }),
         navigationHelper = navigationHelper,

@@ -96,6 +96,26 @@ class TutorialHelperImplTest {
     }
 
     @Test
+    fun `건너뛴 표시가 있으면 서버가 미완료라고 해도 식사 기록을 튜토리얼로 열지 않는다`() = runBlocking {
+        helper.setMealTutorialSkipped(true)
+        helper.setMealTutorialRequired(true)
+
+        assertTrue(helper.isMealTutorialSkipped())
+        assertFalse(helper.isMealTutorialRequired())
+    }
+
+    @Test
+    fun `로그아웃, 만료, 탈퇴로 지우면 건너뛴 표시가 없어져 다음 계정은 튜토리얼로 연다`() = runBlocking {
+        helper.setMealTutorialSkipped(true)
+
+        helper.clear()
+        helper.setMealTutorialRequired(true)
+
+        assertFalse(helper.isMealTutorialSkipped())
+        assertTrue(helper.isMealTutorialRequired())
+    }
+
+    @Test
     fun `지우면 진행 상태와 식사 튜토리얼 여부를 모두 비운다`() = runBlocking {
         helper.startAfterMeal()
         helper.setMealTutorialRequired(true)
@@ -116,6 +136,7 @@ class TutorialHelperImplTest {
         failing.skipToHealthStory()
         failing.finish()
         failing.setMealTutorialRequired(true)
+        failing.setMealTutorialSkipped(true)
         failing.clear()
 
         // 남지 않았으니 다음에 안내가 다시 뜰 수 있다(읽기는 그대로 된다).
