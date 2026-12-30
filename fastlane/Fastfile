@@ -24,7 +24,6 @@ REQUIRED_KEYS = {
   "META_CLIENT_TOKEN" => :local_or_env,
   "KAKAO_NATIVE_APP_KEY" => :local_or_env,
   "GOOGLE_WEB_CLIENT_ID" => :local_or_env,
-  "AIRBRIDGE_SDK_TOKEN" => :local_or_env,
   "PLAY_SERVICE_ACCOUNT_JSON_PATH" => :env_only
 }.freeze
 

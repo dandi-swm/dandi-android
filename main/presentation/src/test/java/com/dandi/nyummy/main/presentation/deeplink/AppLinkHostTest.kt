@@ -14,11 +14,9 @@ class AppLinkHostTest {
     }
 
     @Test
-    fun `광고 트래킹 링크는 앱 링크가 아니다`() {
-        assertFalse(isAppLinkAddress("nyummy", "shop"))
-        assertFalse(isAppLinkAddress("nyummy", null))
-        assertFalse(isAppLinkAddress("https", "nyummy.abr.ge"))
-        assertFalse(isAppLinkAddress("https", "nyummy.airbridge.io"))
+    fun `다른 호스트나 스킴의 주소는 앱 링크가 아니다`() {
+        assertFalse(isAppLinkAddress("https", "www.nyummy.co.kr"))
+        assertFalse(isAppLinkAddress("ftp", "link.nyummy.co.kr"))
     }
 
     @Test

@@ -118,7 +118,6 @@ release AAB는 fastlane으로 만들어 Play Console 내부 테스트 트랙에 
 | `META_CLIENT_TOKEN` | Meta 클라이언트 토큰 | 환경변수 |
 | `KAKAO_NATIVE_APP_KEY` | 카카오 네이티브 앱 키 | 환경변수 |
 | `GOOGLE_WEB_CLIENT_ID` | 구글 OAuth 웹 클라이언트 ID | 환경변수 |
-| `AIRBRIDGE_SDK_TOKEN` | Airbridge SDK 토큰 | 환경변수 |
 | `GOOGLE_SERVICES_JSON_B64` | app/google-services.json(base64) | `app/google-services.json`으로 복원 |
 | `PLAY_SERVICE_ACCOUNT_JSON_B64` | Play 서비스 계정 JSON 키(base64) | 임시 파일로 풀고 `PLAY_SERVICE_ACCOUNT_JSON_PATH`로 Appfile에 전달 |
 
@@ -133,7 +132,7 @@ base64 -i path/to/play-service-account.json | gh secret set PLAY_SERVICE_ACCOUNT
 
 # 문자열은 프롬프트에 붙여 넣는다(값을 명령에 쓰지 않는다)
 for name in RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD API_BASE_URL_PROD \
-            META_APP_ID META_CLIENT_TOKEN KAKAO_NATIVE_APP_KEY GOOGLE_WEB_CLIENT_ID AIRBRIDGE_SDK_TOKEN; do
+            META_APP_ID META_CLIENT_TOKEN KAKAO_NATIVE_APP_KEY GOOGLE_WEB_CLIENT_ID; do
   gh secret set "$name" --env release
 done
 ~~~
@@ -161,4 +160,4 @@ Play API는 한 번도 올라간 적 없는 앱에는 올릴 수 없으므로, �
 
 - `PLAY_SERVICE_ACCOUNT_JSON_PATH`: 환경변수로만 줍니다(Appfile이 읽음).
 - `API_BASE_URL_PROD`: local.properties에 키가 있으면 빈 값이어도 환경변수를 보지 않으므로, 환경변수로 줄 때는 local.properties에서 그 줄을 지웁니다.
-- 나머지(서명 4종, `META_APP_ID`, `META_CLIENT_TOKEN`, `KAKAO_NATIVE_APP_KEY`, `GOOGLE_WEB_CLIENT_ID`, `AIRBRIDGE_SDK_TOKEN`): local.properties, 없으면 환경변수.
+- 나머지(서명 4종, `META_APP_ID`, `META_CLIENT_TOKEN`, `KAKAO_NATIVE_APP_KEY`, `GOOGLE_WEB_CLIENT_ID`): local.properties, 없으면 환경변수.

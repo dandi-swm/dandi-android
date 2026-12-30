@@ -86,7 +86,6 @@ fun appLinkToRoute(link: String): NavRoute? {
 
 /**
  * 앱 링크 호스트([AppLinks.HOST])의 http(s) 주소인지. 콜드 스타트, 웜 스타트, 앱 안 링크가 모두 이 판정 하나를 쓴다.
- * 광고 트래킹 링크(`nyummy://`, Airbridge 도메인)도 같은 화면으로 열리지만 경로가 앱 라우트가 아니므로 여기서 거른다.
  */
 fun Uri.isAppLink(): Boolean = isAppLinkAddress(scheme, host)
 

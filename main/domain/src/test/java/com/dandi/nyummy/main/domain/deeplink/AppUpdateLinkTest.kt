@@ -34,15 +34,7 @@ class AppUpdateLinkTest {
     }
 
     @Test
-    fun `광고 트래킹 스킴 링크는 앱 셸이 바꾼 앱 링크로 알아본다`() {
-        // nyummy://app-update 는 Airbridge 처리(toAppLinkOrNull)가 아래 앱 링크로 바꿔 넘긴다.
-        assertTrue(isAppUpdateLink("https://link.nyummy.co.kr/app-update"))
-        assertFalse(isAppUpdateLink("nyummy://app-update"))
-    }
-
-    @Test
     fun `다른 호스트나 스킴의 주소는 앱 업데이트 링크가 아니다`() {
-        assertFalse(isAppUpdateLink("https://nyummy.abr.ge/app-update"))
         assertFalse(isAppUpdateLink("https://www.nyummy.co.kr/app-update"))
         assertFalse(isAppUpdateLink("ftp://link.nyummy.co.kr/app-update"))
         assertFalse(isAppUpdateLink("market://details?id=com.dandi.nyummy"))

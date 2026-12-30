@@ -79,23 +79,4 @@ class AppUpdateLinkTest {
         assertEquals(2, storeOpened)
     }
 
-    // 광고 트래킹 링크(NavSignal.AppLinkAfterEntry) ------------------------------------------------
-
-    @Test
-    fun `광고 링크 - 진입 흐름을 기다리지 않고 바로 스토어를 연다`() {
-        assertTrue(handleAppUpdateLinkAfterEntry(link, waitForTabRoot = false, openStore = openStore))
-        assertEquals(1, storeOpened)
-    }
-
-    @Test
-    fun `광고 링크 - 설치 뒤 첫 실행에 이어받은 링크는 스토어를 다시 열지 않고 버린다`() {
-        assertTrue(handleAppUpdateLinkAfterEntry(link, waitForTabRoot = true, openStore = openStore))
-        assertEquals(0, storeOpened)
-    }
-
-    @Test
-    fun `광고 링크 - 화면 링크는 원래대로 진입 흐름 뒤에 연다`() {
-        assertFalse(handleAppUpdateLinkAfterEntry("https://link.nyummy.co.kr/shop", waitForTabRoot = false, openStore = openStore))
-        assertEquals(0, storeOpened)
-    }
 }
