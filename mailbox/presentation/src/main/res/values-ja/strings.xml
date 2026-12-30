@@ -21,6 +21,9 @@
     <string name="mailbox_box_reward_item_count">%1$s %2$d個</string>
     <string name="mailbox_box_reward_more_count">+%1$d</string>
     <string name="mailbox_box_reward_more">さらにゲット</string>
+    <string name="mailbox_box_failed_title">ごほうびを受け取れませんでした</string>
+    <string name="mailbox_box_failed_body">しばらくしてからもう一度お試しください。</string>
+    <string name="mailbox_box_failed_confirm">確認</string>
 
     <string name="mailbox_tutorial_open_title">「開ける」を押してみる？</string>
     <string name="mailbox_tutorial_open_body">箱の中には何が入ってるかな</string>
