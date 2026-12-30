@@ -1,8 +1,10 @@
 package com.dandi.nyummy.collection.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -12,24 +14,32 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dandi.nyummy.collection.entity.CutsceneBundle
 import com.dandi.nyummy.collection.entity.CutsceneBundleProgressVO
 import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
+import com.dandi.nyummy.collection.entity.CutsceneVO
 import com.dandi.nyummy.collection.presentation.R
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleChips
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleRow
 import com.dandi.nyummy.collection.presentation.component.CollectionHeader
+import com.dandi.nyummy.collection.presentation.component.CutsceneCard
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummySpinner
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyStateAction
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyStateSurface
@@ -107,8 +117,34 @@ internal fun CollectionScreen(
             onClaim = { onIntent(CollectionIntent.ClickClaim(bundle)) },
             modifier = Modifier.padding(horizontal = NyummyTheme.spacing.gutter),
         )
+        // 칩을 바꾸면 그 묶음 격자를 맨 위부터 보여 준다. 다시 보기에서 돌아오면 저장해 둔 스크롤 자리로 되살린다.
+        val gridState = key(bundle) { rememberLazyGridState() }
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Fixed(GridColumns),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(
+                start = NyummyTheme.spacing.gutter,
+                end = NyummyTheme.spacing.gutter,
+                top = NyummyTheme.spacing.s16,
+                bottom = NyummyTheme.spacing.s40 + bottomBarSpace,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(GridColumnGap),
+            verticalArrangement = Arrangement.spacedBy(NyummyTheme.spacing.s20),
+        ) {
+            items(uiState.selectedCutscenes, key = { it.cutsceneId }) { cutscene ->
+                CutsceneCard(
+                    cutscene = cutscene,
+                    rare = progress.isRare,
+                    onClick = { onIntent(CollectionIntent.ClickCutscene(cutscene.cutsceneId)) },
+                )
+            }
+        }
     }
 }
+
+internal const val GridColumns = 3
+internal val GridColumnGap = 13.dp
 
 /** 첫 조회 전에는 스피너, 실패하면 다시 시도를 그린다. */
 @Composable
@@ -151,4 +187,38 @@ private fun CollectionEmptyPreview() {
 @Composable
 private fun CollectionLoadFailedPreview() {
     NyummyTheme { CollectionScreen(uiState = CollectionUIState(isLoadFailed = true), onIntent = {}) }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 767)
+@Composable
+private fun CollectionPartialPreview() {
+    val everyday = CutsceneBundle.EVERYDAY
+    val cutscenes = (1..12).map { id ->
+        CutsceneVO(cutsceneId = id, bundle = everyday, displayOrder = id, isCollected = id <= 11, isNew = id in 10..11)
+    }
+    NyummyTheme {
+        CollectionScreen(
+            uiState = CollectionUIState(
+                isLoaded = true,
+                collection = CutsceneCollectionVO(
+                    totalCount = 59,
+                    collectedCount = 11,
+                    hasNew = true,
+                    bundles = CutsceneBundle.entries.mapIndexed { index, it ->
+                        CutsceneBundleProgressVO(
+                            bundle = it,
+                            displayOrder = index + 1,
+                            isRare = it == CutsceneBundle.RARE,
+                            totalCount = if (it == everyday) 12 else 8,
+                            collectedCount = if (it == everyday) 11 else 0,
+                            rewardCoinQuantity = 100,
+                            hasNew = it == everyday,
+                        )
+                    },
+                    cutscenes = cutscenes,
+                ),
+            ),
+            onIntent = {},
+        )
+    }
 }

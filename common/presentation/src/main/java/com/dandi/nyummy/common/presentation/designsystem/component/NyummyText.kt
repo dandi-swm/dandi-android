@@ -13,6 +13,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import com.dandi.nyummy.common.presentation.designsystem.foundation.NyummyShrinkToFit
 import com.dandi.nyummy.common.presentation.designsystem.foundation.accentSafe
 import com.dandi.nyummy.common.presentation.designsystem.foundation.rememberAccentGlyphCoverage
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
@@ -23,6 +24,9 @@ import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
  *
  * 엄마까투리체 스타일(number, voice, display)인데 그 글꼴에 없는 글자가 있으면
  * 문장 전체를 같은 크기의 Pretendard Medium으로 그린다.
+ *
+ * [minFontScale]을 1보다 작게 주면 글자가 [maxLines] 안에 다 들어가지 않을 때만 원래 크기의 그 비율까지 줄인다.
+ * 거기까지 줄여도 넘치면 [overflow]대로 자른다. 폭이 좁은 칸에서 이름이 잘리면 안 될 때만 쓴다.
  */
 @Composable
 fun NyummyText(
@@ -34,6 +38,7 @@ fun NyummyText(
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Ellipsis,
     onTextLayout: (TextLayoutResult) -> Unit = {},
+    minFontScale: Float = 1f,
 ) {
     val coverage = rememberAccentGlyphCoverage()
     val safeStyle = remember(text, style, coverage) { style.accentSafe(text, coverage) }
@@ -41,6 +46,7 @@ fun NyummyText(
         text = text,
         modifier = modifier,
         color = color,
+        autoSize = if (minFontScale < 1f) NyummyShrinkToFit(safeStyle.fontSize, minFontScale) else null,
         textAlign = textAlign,
         maxLines = maxLines,
         overflow = overflow,
