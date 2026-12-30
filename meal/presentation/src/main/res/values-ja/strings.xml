@@ -27,10 +27,8 @@
     <string name="meal_ceremony_box_silver">キラキラボックス！</string>
     <string name="meal_ceremony_box_gold">金色ボックス！</string>
     <string name="meal_ceremony_box_sent">受信箱にポン！</string>
-    <string name="meal_ceremony_box_content_description">ごほうびボックス</string>
     <string name="meal_ceremony_mailbox_content_description">受信箱</string>
     <string name="meal_ceremony_skip_label">スキップ</string>
-    <string name="meal_ceremony_box_badge">食事記録のごほうび</string>
     <string name="meal_ceremony_bite_word">あむっ！</string>
     <string name="meal_tutorial_title">まだごはんの時間じゃないよね？</string>
     <string name="meal_tutorial_body">今回だけ特別に用意したよ。ここをタップしてね！</string>

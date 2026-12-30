@@ -484,9 +484,8 @@ class MealRecordViewModelTest {
         viewModel.finishStage(MealCeremonyStage.Reaction)
         assertEquals(MealCeremonyStage.Ate, viewModel.ceremony().stage)
         viewModel.finishStage(MealCeremonyStage.Ate)
-        assertEquals(MealCeremonyStage.BoxReveal, viewModel.ceremony().stage)
-        viewModel.finishStage(MealCeremonyStage.BoxReveal)
-        viewModel.finishStage(MealCeremonyStage.BoxSend)
+        assertEquals(MealCeremonyStage.BoxToMailbox, viewModel.ceremony().stage)
+        viewModel.finishStage(MealCeremonyStage.BoxToMailbox)
 
         assertEquals(BACK_TO_HOME, navigationHelper.calls)
     }
@@ -708,12 +707,11 @@ class MealRecordViewModelTest {
             MealCeremonyStage.Serving,
             MealCeremonyStage.Reaction,
             MealCeremonyStage.Ate,
-            MealCeremonyStage.BoxReveal,
         ).forEach { viewModel.finishStage(it) }
-        assertEquals(MealCeremonyStage.BoxSend, viewModel.ceremony().stage)
+        assertEquals(MealCeremonyStage.BoxToMailbox, viewModel.ceremony().stage)
         assertTrue(navigationHelper.calls.isEmpty())
 
-        viewModel.finishStage(MealCeremonyStage.BoxSend)
+        viewModel.finishStage(MealCeremonyStage.BoxToMailbox)
 
         assertEquals(BACK_TO_HOME, navigationHelper.calls)
     }
@@ -757,7 +755,7 @@ class MealRecordViewModelTest {
         viewModel.finishStage(MealCeremonyStage.Ate)
         viewModel.onIntent(MealRecordIntent.ClickSkipCeremony)
 
-        assertEquals(MealCeremonyStage.BoxReveal, viewModel.ceremony().stage)
+        assertEquals(MealCeremonyStage.BoxToMailbox, viewModel.ceremony().stage)
         assertTrue(navigationHelper.calls.isEmpty())
     }
 

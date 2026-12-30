@@ -32,7 +32,6 @@ import com.dandi.nyummy.meal.presentation.isAccepted
 import com.dandi.nyummy.meal.presentation.nextStage
 import com.dandi.nyummy.meal.presentation.pickMealCutscene
 import com.dandi.nyummy.meal.presentation.rewardBoxGrade
-import com.dandi.nyummy.meal.presentation.sendsRewardBox
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -83,7 +82,6 @@ class MealCeremonyDebugActivity : ComponentActivity() {
                     stage = ceremony.stage,
                     cutscene = ceremony.cutscene,
                     rewardBoxGrade = ceremony.rewardBoxGrade,
-                    sendsRewardBox = ceremony.sendsRewardBox,
                     roomBackgroundUrl = roomBackgroundUrl,
                     notificationsOff = forcesNotificationOff || !notificationsEnabled,
                     onNotificationSettingsClick = { openAppNotificationSettings() },

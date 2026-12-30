@@ -119,6 +119,20 @@ private val Motes = listOf(
     Mote(-24f, -10f, -168f, 3.1f, 0.09f, 0.64f),
 )
 
+/** 식사와 우편함의 상자에서 떠오르는 빛 알갱이. 도감 상자보다 조금 작고 낮게 뜬다. */
+val MailboxMotes = listOf(
+    Mote(-56f, -26f, -150f, 2.8f, 0f, 0.68f),
+    Mote(-30f, -14f, -195f, 4.2f, 0.02f, 0.72f),
+    Mote(-10f, -18f, -138f, 2.4f, 0.05f, 0.6f),
+    Mote(10f, 12f, -210f, 4.6f, 0.01f, 0.74f),
+    Mote(28f, 18f, -162f, 3.2f, 0.04f, 0.66f),
+    Mote(48f, 28f, -184f, 3.6f, 0.03f, 0.7f),
+    Mote(60f, 18f, -130f, 2.2f, 0.06f, 0.58f),
+    Mote(-44f, -30f, -120f, 2.1f, 0.07f, 0.56f),
+    Mote(-4f, -6f, -175f, 3.3f, 0.05f, 0.66f),
+    Mote(20f, 22f, -145f, 2.6f, 0.07f, 0.6f),
+)
+
 /** [x], [y]에서 떠올라 사라지는 빛 알갱이. [elapsed]는 떠오르기 시작한 뒤 지난 시간이다. */
 fun DrawScope.lightMotes(elapsed: Float, x: Float, y: Float, maxAlpha: Float, count: Int = Int.MAX_VALUE, motes: List<Mote> = Motes) {
     for (mote in motes.take(count)) {

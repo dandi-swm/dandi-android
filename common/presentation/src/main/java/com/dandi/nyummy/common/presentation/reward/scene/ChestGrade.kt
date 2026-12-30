@@ -16,6 +16,13 @@ fun rememberChestImages(grade: ChestGrade): ChestImages? {
     return remember(images) { art.toChestImages(images) }
 }
 
+/** 열지 않는 장면에 쓰는 [grades]의 닫힌 상자. 읽는 동안은 null이다. */
+@Composable
+fun rememberClosedChests(grades: List<ChestGrade>): Map<ChestGrade, ClosedChest>? {
+    val images = rememberSceneImages(remember(grades) { grades.map { it.art.drawables.first() } }) ?: return null
+    return remember(grades, images) { grades.zip(images) { grade, image -> grade to grade.art.closed(image) }.toMap() }
+}
+
 /** 등급마다 다른 것. [drawables]는 [ChestImages] 순서이고, 높이의 뜻은 [ChestImages]와 같다. */
 internal class ChestArt(val drawables: List<Int>, val bottom: Float, val hinge: Float, val seam: Float)
 

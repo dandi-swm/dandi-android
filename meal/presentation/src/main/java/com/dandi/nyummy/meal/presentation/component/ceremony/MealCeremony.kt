@@ -38,25 +38,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -71,6 +71,11 @@ import com.dandi.nyummy.common.presentation.designsystem.component.NyummyText
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyVoiceBubble
 import com.dandi.nyummy.common.presentation.designsystem.foundation.nyummyClickable
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
+import com.dandi.nyummy.common.presentation.designsystem.token.NyummyRewardScenePalette
+import com.dandi.nyummy.common.presentation.reward.scene.ChestGrade
+import com.dandi.nyummy.common.presentation.reward.scene.Out
+import com.dandi.nyummy.common.presentation.reward.scene.lerp
+import com.dandi.nyummy.common.presentation.reward.scene.rememberClosedChests
 import com.dandi.nyummy.common.presentation.room.RoomBackgroundImage
 import com.dandi.nyummy.common.presentation.room.RoomCardLayout
 import com.dandi.nyummy.meal.entity.RewardBoxGrade
@@ -79,7 +84,6 @@ import com.dandi.nyummy.meal.presentation.MealCutscene
 import com.dandi.nyummy.meal.presentation.R
 import com.dandi.nyummy.meal.presentation.mealPhotoModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 
 /**
  * 식사 기록 연출 화면입니다. 사진을 제출한 순간부터 끝날 때까지 한 화면에서 이어집니다.
@@ -88,18 +92,17 @@ import kotlinx.coroutines.flow.first
  *    사진은 어떤 장면에서도 변형하지 않습니다.
  * 2. 응답(기록 접수)이 오면 띠욧! 컷인: 오물오물 → 정적 → 섬광, 흔들림, 빛줄기와 함께 별눈.
  *    분석 완료가 아니라 접수에 맞춰 넘어갑니다. 영양 분석은 접수 뒤에 진행됩니다.
- * 3. "냐미가 맛있게 먹었어요!". [sendsRewardBox] 가 아니면 여기서 끝납니다.
- * 4. 상자를 보내면 진한 그린 무대 위에 상자가 등장해 등급만큼 승급하고, 무대가 걷히며 오른쪽 위 우편 아이콘으로 날아갑니다.
+ * 3. "냐미가 맛있게 먹었어요!". 보상 상자([rewardBoxGrade])가 없으면 여기서 끝납니다.
+ * 4. 상자가 있으면 진한 그린 무대 위에 브론즈 상자가 등장해 등급만큼 바뀌고, 무대가 걷히며 오른쪽 위 우편 아이콘으로 날아갑니다.
  *
  * 어느 장면인지([stage])는 ViewModel 이 정합니다. 이 화면은 그 장면의 움직임만 재생하고, 끝나면 [onStageFinished] 로
- * 알립니다. 화면이 다시 만들어지면 지금 장면만 처음부터 다시 재생하고, 지난 장면의 결과(올라온 사진 카드,
- * 우편함에 든 상자)는 끝난 모습으로 둡니다.
+ * 알립니다. 화면이 다시 만들어지면 지금 장면만 처음부터 다시 재생하고, 지난 장면의 결과(올라온 사진 카드)는
+ * 끝난 모습으로 둡니다. 상자 장면은 다시 재생하지 않고 우편함에 든 모습에서 이어집니다.
  *
  * 띠욧 컷신은 오른쪽 위 건너뛰기 칩([onSkipClick])으로 건너뜁니다. 컷신만 건너뛰고 먹었어요와 상자 연출은 그대로
  * 보여 줍니다. 기기에서 애니메이션을 끄면 섬광, 흔들림, 컷인 없이 장면만 바꿉니다.
  *
  * @param rewardBoxGrade 접수된 기록의 보상 상자 등급. 접수 전이면 [RewardBoxGrade.NONE] 이다.
- * @param sendsRewardBox 상자를 우편함으로 보내는 장면까지 보여 줄지
  * @param notificationsOff 기기에서 이 앱의 알림이 꺼져 있는지. 마무리 장면에서 알림을 켜 달라고 안내한다.
  * @param onNotificationSettingsClick 그 안내를 눌렀다. 기기 알림 설정을 연다.
  */
@@ -109,7 +112,6 @@ internal fun MealCeremony(
     stage: MealCeremonyStage,
     cutscene: MealCutscene?,
     rewardBoxGrade: RewardBoxGrade,
-    sendsRewardBox: Boolean,
     roomBackgroundUrl: String?,
     notificationsOff: Boolean,
     onStageFinished: (MealCeremonyStage) -> Unit,
@@ -124,20 +126,32 @@ internal fun MealCeremony(
     val reducedMotion = rememberReducedMotion()
     val latestOnStageFinished by rememberUpdatedState(onStageFinished)
 
-    // 처음 그릴 때 이미 지난 장면이면(화면이 다시 만들어짐) 지난 장면의 결과는 끝난 모습으로 둔다.
-    // 사진 카드는 올라와 있고, 상자가 날아가던 중이었으면 이미 우편함에 들어간 것으로 본다.
-    var giftDelivered by remember { mutableStateOf(stage == MealCeremonyStage.BoxSend) }
-    var boxCenter by remember { mutableStateOf(Offset.Zero) }
-    var mailCenter by remember { mutableStateOf(Offset.Zero) }
-    // 상자와 우편 아이콘 자리는 창 기준으로 잰다. 이 화면이 창 맨 위에서 시작하지 않으면(시스템 바를 피해 놓이는 등)
-    // 그만큼 빼야 이 화면 안에 그리는 날아가는 상자가 우편 아이콘에 닿는다.
-    var originInRoot by remember { mutableStateOf(Offset.Zero) }
+    // 우편 아이콘과 마무리 글상자의 자리는 기기에서 재고, 이 화면을 기준으로 바꿔 상자 장면에 넘긴다.
+    var screen by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var mail by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var note by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    fun boundsOf(target: LayoutCoordinates?): Rect? =
+        target?.takeIf { it.isAttached }?.let { screen?.takeIf { root -> root.isAttached }?.localBoundingBoxOf(it) }
+
+    val boxGrade = rewardBoxGrade.chestGrade
     // 마무리는 컷신 마지막 그림을 다시 읽어야 해서, 넘어가는 순간 한두 프레임 빈 페이지가 비친다.
     // 이번에 컷신을 틀었다면 마무리가 그 그림을 그릴 때까지 컷신의 마지막 화면을 위에 남겨 둔다.
     var holdsCutscene by remember { mutableStateOf(false) }
 
     val serve = remember { Animatable(if (reducedMotion || stage != MealCeremonyStage.Serving) 1f else 0f) }
-    val mailGulp = remember { Animatable(1f) }
+
+    val showsBox = boxGrade != null && stage == MealCeremonyStage.BoxToMailbox
+    // 상자 장면이 기다리지 않고 시작하게 먹었어요부터 상자 그림을 읽어 둔다.
+    val chests = if (boxGrade != null && (showsBox || stage == MealCeremonyStage.Ate)) {
+        rememberClosedChests(remember(boxGrade) { ChestGrade.entries.filter { it <= boxGrade } })
+    } else {
+        null
+    }
+    val boxScene = if (boxGrade != null && showsBox) {
+        rememberMailboxScene(boxGrade, chests, reducedMotion) { latestOnStageFinished(stage) }
+    } else {
+        null
+    }
 
     // 장면마다 그 장면의 움직임만 재생하고, 끝나면 알린다. 다음 장면은 ViewModel 이 정한다.
     LaunchedEffect(stage) {
@@ -160,14 +174,8 @@ internal fun MealCeremony(
             // 3. 마무리: 마지막 그림이 사진 칸으로 접히고, 배부른 냐미와 발도장이 박힌다.
             MealCeremonyStage.Ate -> delay(if (reducedMotion) AteMillis else MealEndingMillis)
 
-            // 4. 상자 등장과 승급 → 우편함에 쏙 → 곧장 홈으로. 따로 끝 화면을 두지 않는다.
-            MealCeremonyStage.BoxReveal -> delay(if (reducedMotion) ReducedRevealMillis else rewardBoxGrade.stageMillis())
-
-            MealCeremonyStage.BoxSend -> {
-                if (reducedMotion) giftDelivered = true
-                snapshotFlow { giftDelivered }.first { it }
-                delay(MailGulpMillis + SentHoldMillis)
-            }
+            // 4. 상자 등장과 승급 → 우편함에 쏙 → 곧장 홈으로. 끝은 상자 장면([rememberMailboxScene])이 알린다.
+            MealCeremonyStage.BoxToMailbox -> return@LaunchedEffect
 
             // 끝 장면. 완료 버튼을 기다린다.
             MealCeremonyStage.Finished -> return@LaunchedEffect
@@ -175,21 +183,13 @@ internal fun MealCeremony(
         latestOnStageFinished(stage)
     }
 
-    // 상자가 닿으면 우편 아이콘이 꿀꺽 삼키듯 커졌다 돌아온다.
-    LaunchedEffect(giftDelivered) {
-        if (giftDelivered && !reducedMotion) {
-            mailGulp.snapTo(MailGulpScale)
-            mailGulp.animateTo(1f, spring(dampingRatio = MailGulpDamping, stiffness = Spring.StiffnessMedium))
-        }
-    }
-
     Box(
         modifier = modifier
             .fillMaxSize()
-            // 빛줄기, 상자 무대의 빛, 색종이처럼 자기 영역보다 크게 그리는 효과가 상태 바와 내비게이션 바 위로 새지 않게 자른다.
+            // 떨어지는 상자나 우편 아이콘의 고리처럼 자기 영역보다 크게 그리는 효과가 상태 바와 내비게이션 바 위로 새지 않게 자른다.
             .clipToBounds()
             .background(NyummyTheme.colors.bg.surface)
-            .onGloballyPositioned { originInRoot = it.positionInRoot() },
+            .onGloballyPositioned { screen = it },
     ) {
         when (stage) {
             MealCeremonyStage.Serving, MealCeremonyStage.Waiting, MealCeremonyStage.Reaction -> {
@@ -210,21 +210,23 @@ internal fun MealCeremony(
 
         // 마무리: 컷신 마지막 그림에서 이어져 만화 마지막 페이지로 끝난다. 상자를 보낼 때는 상자 무대가 이 위를 덮고,
         // 상자가 우편 아이콘에 쏙 들어가면 내레이션만 "우편함에 쏙!"으로 바뀐 뒤 홈으로 간다.
-        val showsAte = stage == MealCeremonyStage.Ate || stage == MealCeremonyStage.BoxReveal ||
-            stage == MealCeremonyStage.BoxSend || stage == MealCeremonyStage.Finished
+        val showsAte = stage == MealCeremonyStage.Ate || stage == MealCeremonyStage.BoxToMailbox || stage == MealCeremonyStage.Finished
         if (showsAte) {
             MealEnding(
                 photoPath = photoPath,
                 // 컷신이 없거나 앱이 모르는 컷신이면 다른 편 그림 없이 음식 사진이 칸에 있는 모습에서 시작한다.
                 cutscene = cutscene,
-                title = if (giftDelivered) R.string.meal_ceremony_box_sent else R.string.meal_record_done_title,
+                title = if (boxScene?.isDelivered == true) R.string.meal_ceremony_box_sent else R.string.meal_record_done_title,
                 showDone = stage == MealCeremonyStage.Finished,
                 playIntro = !reducedMotion && stage == MealCeremonyStage.Ate,
                 notificationsOff = notificationsOff,
                 onFinaleShown = { holdsCutscene = false },
+                onNotePositioned = { note = it },
                 onNotificationSettingsClick = onNotificationSettingsClick,
                 onDoneClick = onDoneClick,
-                modifier = Modifier.fillMaxSize(),
+                // 상자 무대에 가려 있는 동안에는 화면 낭독기도 읽지 않는다.
+                modifier = Modifier.fillMaxSize()
+                    .then(if (boxScene?.isStageShown == true) Modifier.clearAndSetSemantics { } else Modifier),
             )
         }
 
@@ -234,37 +236,22 @@ internal fun MealCeremony(
             CutscenePlayer(spec = cutscene.spec, modifier = Modifier.fillMaxSize())
         }
 
-        if (sendsRewardBox && (stage == MealCeremonyStage.BoxReveal || stage == MealCeremonyStage.BoxSend)) {
-            RewardBoxStage(
-                grade = rewardBoxGrade,
-                leaving = stage == MealCeremonyStage.BoxSend,
-                reducedMotion = reducedMotion,
-                onBoxPositioned = { if (stage == MealCeremonyStage.BoxReveal) boxCenter = it },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        // 우편 아이콘: 홈 상단 우편 버튼과 같은 쪽(오른쪽 위)에 뜨고, 상자가 닿으면 꿀꺽 삼키듯 커졌다 돌아온다.
-        if (sendsRewardBox) {
+        if (boxScene != null) {
+            // 우편 아이콘: 홈 상단 우편 버튼과 같은 쪽(오른쪽 위)에 뜬다. 상자가 그 위로 날아든다.
             MailTarget(
-                visible = stage == MealCeremonyStage.BoxSend,
-                showDot = giftDelivered,
-                gulp = mailGulp.value,
-                onPositioned = { mailCenter = it },
+                showDot = boxScene.isDelivered,
+                gulpSec = { boxScene.gulpSec },
+                onPositioned = { mail = it },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
                     .padding(horizontal = NyummyTheme.spacing.s16, vertical = NyummyTheme.spacing.s8),
             )
-        }
-        if (sendsRewardBox && stage == MealCeremonyStage.BoxSend && !giftDelivered && !reducedMotion) {
-            GiftFlight(
-                grade = rewardBoxGrade,
-                from = boxCenter - originInRoot,
-                to = mailCenter - originInRoot,
-                onArrived = {
-                    giftDelivered = true
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                },
+            MailboxScene(
+                state = boxScene,
+                chests = chests,
+                mailCenter = { boundsOf(mail)?.center },
+                noteTop = { boundsOf(note)?.top },
             )
         }
 
@@ -289,7 +276,6 @@ internal fun MealCeremony(
                 )
             }
         }
-
     }
 }
 
@@ -321,24 +307,33 @@ private fun CeremonyHeader(
 }
 
 /**
- * 상자가 날아 들어갈 우편 아이콘. 자리는 늘 잡아 두고([onPositioned]) 보일 때만 그린다.
- * 상자가 닿으면 [showDot] 으로 빨간 점을 단다.
+ * 상자가 날아 들어갈 우편 아이콘. 상자가 닿으면 꿀꺽 삼키듯 커졌다 돌아오고, 둘레로 고리가 퍼지고, [showDot] 으로 빨간 점을 단다.
+ *
+ * @param gulpSec 삼키기 시작한 뒤 지난 시간(초). 시작하기 전에는 0보다 작다
  */
 @Composable
 private fun MailTarget(
-    visible: Boolean,
     showDot: Boolean,
-    gulp: Float,
-    onPositioned: (Offset) -> Unit,
+    gulpSec: () -> Float,
+    onPositioned: (LayoutCoordinates) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(NyummyTheme.radius.m)
     Box(
         modifier = modifier
             .size(MailTargetSize)
-            .onGloballyPositioned { onPositioned(it.boundsInRoot().center) }
+            .onGloballyPositioned(onPositioned)
+            .drawBehind {
+                val spread = gulpSec() / MailRingSec
+                if (spread < 0f || spread >= 1f) return@drawBehind
+                drawCircle(
+                    color = NyummyRewardScenePalette.LightDeepGold.copy(alpha = (1f - spread) * 0.78f),
+                    radius = lerp(22f, 46f, Out.transform(spread)).dp.toPx(),
+                    style = Stroke(lerp(3.4f, 1f, spread).dp.toPx()),
+                )
+            }
             .graphicsLayer {
-                alpha = if (visible) 1f else 0f
+                val gulp = MailGulp.at(gulpSec())
                 scaleX = gulp
                 scaleY = gulp
             }
@@ -348,7 +343,7 @@ private fun MailTarget(
     ) {
         Icon(
             painter = painterResource(CommonR.drawable.nyummy_ic_mail),
-            contentDescription = if (visible) stringResource(R.string.meal_ceremony_mailbox_content_description) else null,
+            contentDescription = stringResource(R.string.meal_ceremony_mailbox_content_description),
             tint = NyummyTheme.colors.content.primary,
             modifier = Modifier.size(NyummyTheme.size.iconL),
         )
@@ -526,13 +521,6 @@ private val ServeDistance = 260.dp
 
 
 private const val AteMillis = 1_400L
-private const val ReducedRevealMillis = 900L
-private const val MailGulpMillis = 380L
-
-/** 우편함에 쏙 들어간 뒤 홈으로 가기 전에 머무는 시간. */
-private const val SentHoldMillis = 700L
-private const val MailGulpScale = 1.25f
-private const val MailGulpDamping = 0.4f
 
 private val MailTargetSize = 48.dp
 private val MailDotSize = 9.dp
