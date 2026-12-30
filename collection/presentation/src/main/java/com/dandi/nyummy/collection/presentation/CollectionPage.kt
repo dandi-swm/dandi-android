@@ -36,10 +36,13 @@ import com.dandi.nyummy.collection.entity.CutsceneBundleProgressVO
 import com.dandi.nyummy.collection.entity.CutsceneCollectionVO
 import com.dandi.nyummy.collection.entity.CutsceneVO
 import com.dandi.nyummy.collection.presentation.R
+import com.dandi.nyummy.collection.presentation.component.CollectedCutsceneSheet
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleChips
 import com.dandi.nyummy.collection.presentation.component.CollectionBundleRow
 import com.dandi.nyummy.collection.presentation.component.CollectionHeader
+import com.dandi.nyummy.collection.presentation.component.CollectionOverviewSheet
 import com.dandi.nyummy.collection.presentation.component.CutsceneCard
+import com.dandi.nyummy.collection.presentation.component.LockedCutsceneSheet
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummySpinner
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyStateAction
 import com.dandi.nyummy.common.presentation.designsystem.component.NyummyStateSurface
@@ -140,6 +143,38 @@ internal fun CollectionScreen(
                 )
             }
         }
+    }
+
+    val dismiss = { onIntent(CollectionIntent.DismissSheet) }
+    when (val sheet = uiState.sheet) {
+        is CollectionSheet.Collected -> uiState.cutsceneOf(sheet.cutsceneId)?.let { cutscene ->
+            CollectedCutsceneSheet(
+                cutscene = cutscene,
+                onReplay = { onIntent(CollectionIntent.ClickReplay(cutscene.cutsceneId)) },
+                onDismiss = dismiss,
+                // 보상을 받는 중에는 다시 보기로 가지 않는다(ViewModel 검사와 같은 조건).
+                canReplay = uiState.claimingBundle == null,
+            )
+        }
+        is CollectionSheet.Locked -> uiState.cutsceneOf(sheet.cutsceneId)?.let { cutscene ->
+            LockedCutsceneSheet(
+                cutsceneId = cutscene.cutsceneId,
+                bundle = cutscene.bundle,
+                rare = uiState.progressOf(cutscene.bundle).isRare,
+                description = uiState.progressOf(cutscene.bundle).lockedDescription,
+                onDismiss = dismiss,
+            )
+        }
+        CollectionSheet.Overview -> CollectionOverviewSheet(
+            collectedCount = uiState.collection.collectedCount,
+            totalCount = uiState.collection.totalCount,
+            bundles = uiState.collection.bundles,
+            claimingBundle = uiState.claimingBundle,
+            onBundleClick = { onIntent(CollectionIntent.ClickOverviewBundle(it)) },
+            onClaim = { onIntent(CollectionIntent.ClickClaim(it)) },
+            onDismiss = dismiss,
+        )
+        null -> Unit
     }
 }
 

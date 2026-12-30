@@ -69,6 +69,7 @@ import com.dandi.nyummy.common.presentation.designsystem.foundation.nyummyClicka
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 
@@ -419,6 +420,14 @@ internal fun shortDate(date: ZonedDateTime?): String {
     val locale = LocalConfiguration.current.locales[0]
     val pattern = DateFormat.getBestDateTimePattern(locale, "MMMd")
     return date.format(DateTimeFormatter.ofPattern(pattern, locale))
+}
+
+/** 상세의 처음 만난 날("2026년 12월 3일", 기기 언어 형식). */
+@Composable
+internal fun longDate(date: ZonedDateTime?): String {
+    date ?: return ""
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
 }
 
 /** 카드 그림 비율(가로 2 : 세로 3). */
