@@ -1,4 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="collection_title">コレクション</string>
-    <string name="collection_coming_title">コレクションを準備しています</string>
+    <string name="collection_title">ものがたり図鑑</string>
+    <string name="collection_loading">おはなしを読み込んでいます</string>
+    <string name="collection_load_failed_voice">おはなしを読み込めなかったよ</string>
+    <string name="collection_load_failed_body">しばらくしてからもう一度お試しください。</string>
+    <string name="collection_retry">もう一度試す</string>
+    <string name="collection_count">%1$d / %2$d</string>
+    <string name="collection_count_description">集めたおはなし %1$d / %2$d、集めた状況を見る</string>
+    <string name="collection_chip_everyday">ふだん</string>
+    <string name="collection_chip_morning">朝</string>
+    <string name="collection_chip_lunch">昼</string>
+    <string name="collection_chip_dinner">夜</string>
+    <string name="collection_chip_late_night">夜食</string>
+    <string name="collection_chip_rare">レア</string>
+    <string name="collection_chip_weekday">曜日</string>
+    <string name="collection_bundle_everyday">ふだんの&#8203;ひ&#8288;と&#8288;と&#8288;き</string>
+    <string name="collection_bundle_morning">朝の&#8203;ひ&#8288;と&#8288;と&#8288;き</string>
+    <string name="collection_bundle_lunch">昼の&#8203;ひ&#8288;と&#8288;と&#8288;き</string>
+    <string name="collection_bundle_dinner">夜の&#8203;ひ&#8288;と&#8288;と&#8288;き</string>
+    <string name="collection_bundle_late_night">夜食の&#8203;ひ&#8288;と&#8288;と&#8288;き</string>
+    <string name="collection_bundle_rare">レアな&#8203;ひ&#8288;と&#8288;と&#8288;き</string>
+    <string name="collection_bundle_weekday">曜日の&#8203;ひ&#8288;と&#8288;と&#8288;き</string>
+    <string name="collection_reward_goal">ぜんぶ集めるとコイン%1$,d枚</string>
+    <string name="collection_reward_ready">ぜんぶ集めました！コイン%1$,d枚</string>
+    <string name="collection_reward_done">コイン%1$,d枚</string>
+    <string name="collection_reward_claim">受け取る</string>
+    <string name="collection_reward_claimed">受け取り済み</string>
 </resources>
