@@ -20,6 +20,7 @@ class AnalyticsEventTest {
         AnalyticsEvent.MealSubmitSuccess(source = "camera", durationSec = 42),
         AnalyticsEvent.MealRecordBlocked(stage = "submit", reason = "network_or_unknown"),
         AnalyticsEvent.MealRecordExit(stage = "confirm"),
+        AnalyticsEvent.CutsceneClaim(source = "detail", result = "not_claimable"),
     )
 
     @Test

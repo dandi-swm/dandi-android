@@ -1,5 +1,7 @@
 package com.dandi.nyummy.meal.presentation
 
+import com.dandi.nyummy.common.domain.analytics.AnalyticsEvent
+import com.dandi.nyummy.common.domain.analytics.AnalyticsHelper
 import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import com.dandi.nyummy.common.domain.helper.MessageHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
@@ -10,6 +12,9 @@ import com.dandi.nyummy.common.domain.message.MessageEffect
 import com.dandi.nyummy.common.domain.navigation.NavRoute
 import com.dandi.nyummy.common.domain.navigation.NavSignal
 import com.dandi.nyummy.common.domain.navigation.Page
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
+import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigHelper
+import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigKey
 import com.dandi.nyummy.meal.domain.MealFoodRepository
 import com.dandi.nyummy.meal.entity.FoundFoodVO
 import com.dandi.nyummy.meal.entity.MealFoodConfirmVO
@@ -49,6 +54,9 @@ internal class RecordingMessageHelper : MessageHelper {
     val snackBarRes = mutableListOf<Int>()
     val dialogs = mutableListOf<String>()
 
+    /** 글로 띄운 스낵바. */
+    val snackBars = mutableListOf<String>()
+
     override val effect: Flow<MessageEffect> = emptyFlow()
     override fun showToast(toastMsg: String) = Unit
     override fun showToast(messageRes: Int) = Unit
@@ -57,7 +65,9 @@ internal class RecordingMessageHelper : MessageHelper {
         messageText: String,
         callToActionText: String?,
         onClickCTA: (() -> Unit)?,
-    ) = Unit
+    ) {
+        snackBars += messageText
+    }
 
     override fun showSnackBar(
         iconType: IconType,
@@ -145,5 +155,28 @@ internal class FakeMealFoodRepository : MealFoodRepository {
     override suspend fun cancelMeal(mealId: Long) {
         cancelError?.let { throw it }
         canceled += mealId
+    }
+}
+
+/** 도감 스위치를 [enabled]로 고정한 [CutsceneCollectionFeature]. */
+internal fun cutsceneCollectionFeatureOf(enabled: Boolean): CutsceneCollectionFeature =
+    CutsceneCollectionFeature(
+        object : RemoteConfigHelper {
+            override suspend fun sync() = Unit
+
+            @Suppress("UNCHECKED_CAST")
+            override fun <T> get(key: RemoteConfigKey<T>): T =
+                if (key == RemoteConfigKey.CutsceneCollectionEnabled) enabled as T else key.defaultValue
+        },
+    )
+
+/** 남긴 분석 기록을 모아 둔다. */
+internal class RecordingAnalyticsHelper : AnalyticsHelper {
+    val events = mutableListOf<AnalyticsEvent>()
+
+    override fun logScreenView(screenName: String) = Unit
+
+    override fun logEvent(event: AnalyticsEvent) {
+        events += event
     }
 }
