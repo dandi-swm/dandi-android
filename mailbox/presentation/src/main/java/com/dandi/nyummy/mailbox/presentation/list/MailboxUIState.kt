@@ -30,6 +30,7 @@ data class MailboxUIState(
  * 받은 우편 목록 상태.
  *
  * @property isLoaded 한 번이라도 우편 목록을 받았다. 받기 전에는 빈 화면을 보여 주지 않는다.
+ * @property isLoadFailed 첫 목록을 불러오지 못했다. 안내와 다시 시도를 보여 준다. 목록을 한 번이라도 받은 뒤에는 켜지지 않는다.
  * @property nextCursor 다음 묶음을 읽을 cursor. 마지막 묶음까지 받았으면 null.
  * @property claimingMailIds 받기 요청이 진행 중인 우편. 버튼을 막아 두 번 받지 않게 한다.
  * @property isClaimingAll 모두 받기 요청이 진행 중.
@@ -38,6 +39,7 @@ data class MailboxUIState(
 data class MailItemsUiState(
     val mails: ImmutableList<MailRowUiModel> = persistentListOf(),
     val isLoaded: Boolean = false,
+    val isLoadFailed: Boolean = false,
     val nextCursor: Long? = null,
     val isLoadingMore: Boolean = false,
     val claimingMailIds: ImmutableSet<Long> = persistentSetOf(),

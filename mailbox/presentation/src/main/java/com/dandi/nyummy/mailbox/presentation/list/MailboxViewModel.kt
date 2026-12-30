@@ -31,6 +31,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -54,6 +55,8 @@ class MailboxViewModel @Inject constructor(
     override fun onIntent(intent: MailboxIntent) {
         when (intent) {
             MailboxIntent.ScreenResumed -> loadMails()
+            // 다시 읽는 중이면 화면에 버튼이 없지만, 겹쳐 눌린 입력까지 막는다.
+            MailboxIntent.RetryLoad -> if (mailLoadJob?.isActive != true) loadMails(isRetry = true)
             MailboxIntent.ClickBack -> navigationHelper.navigateToBack()
             MailboxIntent.ReachMailListEnd -> loadMoreMails()
             is MailboxIntent.ClaimMail -> claim(intent.mailId)
@@ -110,6 +113,8 @@ class MailboxViewModel @Inject constructor(
 
     private fun reduceItems(items: MailItemsUiState, event: MailboxReducerEvent): MailItemsUiState =
         when (event) {
+            MailboxReducerEvent.MailsLoadStarted -> items.copy(isLoadFailed = false)
+            MailboxReducerEvent.MailsLoadFailed -> items.copy(isLoadFailed = !items.isLoaded)
             is MailboxReducerEvent.MailsLoaded -> items.copy(
                 mails = event.mails,
                 isLoaded = true,
@@ -149,20 +154,29 @@ class MailboxViewModel @Inject constructor(
             -> items
         }
 
-    /** 우편 첫 묶음부터 다시 읽는다. 이미 받아 둔 만큼(서버 최대치까지)을 한 번에 읽어 스크롤 위치를 지킨다. */
-    private fun loadMails() {
+    /**
+     * 우편 첫 묶음부터 다시 읽는다. 이미 받아 둔 만큼(서버 최대치까지)을 한 번에 읽어 스크롤 위치를 지킨다.
+     * 연결이 끊겨 바로 실패해도 다시 시도한 것이 보이게, [isRetry]면 안내를 [RETRY_LOADING_MILLIS] 뒤에 다시 띄운다.
+     */
+    private fun loadMails(isRetry: Boolean = false) {
         mailLoadJob?.cancel()
         if (mailLoadMoreJob?.isActive == true) {
             mailLoadMoreJob?.cancel()
             dispatch(MailboxReducerEvent.MailLoadMoreStopped)
         }
         val size = currentState.items.mails.size.coerceIn(GetMailsUseCase.PAGE_SIZE, GetMailsUseCase.MAX_PAGE_SIZE)
+        dispatch(MailboxReducerEvent.MailsLoadStarted)
         mailLoadJob = viewModelScope.launch {
-            // 실패하면 공통 처리는 UseCase가 하고, 화면은 받아 둔 목록을 그대로 둔다.
-            getMails(size = size).onSuccess { page ->
-                dispatch(MailboxReducerEvent.MailsLoaded(page.mails.toMailRowUiModels(), page.nextCursor))
-                updateTutorial()
-            }
+            // 실패하면 공통 처리는 UseCase가 한다. 화면은 받아 둔 목록을 그대로 두고, 받아 둔 것이 없으면 다시 시도를 보여 준다.
+            getMails(size = size)
+                .onSuccess { page ->
+                    dispatch(MailboxReducerEvent.MailsLoaded(page.mails.toMailRowUiModels(), page.nextCursor))
+                    updateTutorial()
+                }
+                .onFailure {
+                    if (isRetry) delay(RETRY_LOADING_MILLIS)
+                    dispatch(MailboxReducerEvent.MailsLoadFailed)
+                }
         }
     }
 
@@ -393,6 +407,9 @@ class MailboxViewModel @Inject constructor(
     private companion object {
         /** 모두 받기 연출의 [BoxOpeningUiState.mailId]. 서버 우편 id는 양수라 겹치지 않는다. */
         const val CLAIM_ALL_OPENING_ID = -1L
+
+        /** 다시 시도가 바로 실패해도 불러오는 중을 보여 주는 시간. */
+        const val RETRY_LOADING_MILLIS = 500L
     }
 }
 
