@@ -3,6 +3,7 @@ package com.dandi.nyummy.meal.data
 import com.dandi.nyummy.meal.data.dto.CreateMealRequestDTO
 import com.dandi.nyummy.meal.data.dto.CreatedMealDTO
 import retrofit2.Response
+import com.dandi.nyummy.meal.data.dto.MealCutsceneDTO
 import com.dandi.nyummy.meal.data.dto.MealFoodConfirmDTO
 import com.dandi.nyummy.meal.data.dto.MealFoodsStatusDTO
 import com.dandi.nyummy.meal.data.dto.UpdateMealFoodsRequestDTO
@@ -30,6 +31,10 @@ interface MealRecordApiService {
         @Path("mealId") mealId: Long,
         @Body request: UpdateMealFoodsRequestDTO,
     ): Response<MealFoodsStatusDTO>
+
+    /** 컷신 받기. 처음 부르면 서버가 뽑고, 다시 부르면 처음 받은 컷신을 준다. */
+    @POST("$MEALS_V2_PATH/{mealId}/cutscene")
+    suspend fun claimCutscene(@Path("mealId") mealId: Long): Response<MealCutsceneDTO>
 
     /** 식사 기록 취소 v2 */
     @POST("$MEALS_V2_PATH/{mealId}/cancel")

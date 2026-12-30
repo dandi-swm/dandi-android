@@ -86,6 +86,7 @@ class ResourceHelperImpl(private val context: Context) : ResourceHelper {
         StringResource.MEAL_FOODS_MEAL_GONE -> R.string.msg_meal_foods_meal_gone
         StringResource.MEAL_FOODS_SUBMIT_FAILED -> R.string.msg_meal_foods_submit_failed
         StringResource.MEAL_FOODS_LOAD_FAILED -> R.string.msg_meal_foods_load_failed
+        StringResource.CUTSCENE_CLAIM_FAILED -> R.string.msg_cutscene_claim_failed
         StringResource.HISTORY_MEAL_ALREADY_DELETED -> R.string.msg_history_meal_already_deleted
         StringResource.HISTORY_ALREADY_REANALYZED -> R.string.msg_history_already_reanalyzed
         StringResource.HISTORY_INVALID_RATING -> R.string.msg_history_invalid_rating
