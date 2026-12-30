@@ -114,4 +114,13 @@ class MealV2DTOTest {
             body,
         )
     }
+
+    @Test
+    fun `컷신 받기 가능 여부는 true일 때만 켜고 칸이 없으면 끈다`() {
+        val claimable = json.decodeFromString<MealV2DTO>("""{"mealId":9,"status":"COMPLETED","canClaimCutscene":true}""").toVO()
+        val missing = json.decodeFromString<MealV2DTO>("""{"mealId":9,"status":"COMPLETED"}""").toVO()
+
+        assertTrue(claimable.meal.canClaimCutscene)
+        assertFalse(missing.meal.canClaimCutscene)
+    }
 }

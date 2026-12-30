@@ -60,6 +60,7 @@ dependencies {
     implementation(project(":history:domain"))
     implementation(project(":history:entity"))
     implementation(project(":meal:domain"))
+    implementation(project(":collection:domain"))
     implementation(project(":common:presentation"))
 
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -68,6 +69,7 @@ dependencies {
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":collection:domain")))
     testImplementation(libs.kotlinx.coroutines.test)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)

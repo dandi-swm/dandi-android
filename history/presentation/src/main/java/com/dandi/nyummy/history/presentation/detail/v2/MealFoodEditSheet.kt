@@ -60,19 +60,21 @@ import com.dandi.nyummy.common.presentation.R as CommonR
  *
  * 아이콘(분류 칩 "전체"와 다섯 분류, 세 줄 일곱 칸씩 옆으로 넘기는 쪽), 음식 이름, 인분(0.5 단위, 0.5~5), 영양(직접 설정하기를 체크해야
  * 고칠 수 있다), 이 음식 지우기, 취소·저장하기. 변경을 보내는 동안에는 입력과 닫기를 막는다.
+ * 저장이 실패해 다시 읽는 동안([canClose])에는 저장과 지우기는 잠근 채 취소, 뒤로 가기, 끌어내리기로 닫을 수 있다.
  * 좌우·아래 여백은 [NyummyBottomSheet]가 준다.
  */
 @Composable
 internal fun MealFoodEditSheet(
     sheet: MealFoodSheetUiState,
     isSaving: Boolean,
+    canClose: Boolean = !isSaving,
     onIntent: (MealDetailV2Intent) -> Unit,
 ) {
     NyummyBottomSheet(
         onDismissRequest = { onIntent(MealDetailV2Intent.CancelFoodSheet) },
-        dismissible = !isSaving,
+        dismissible = canClose,
     ) {
-        MealFoodEditSheetContent(sheet = sheet, isSaving = isSaving, onIntent = onIntent)
+        MealFoodEditSheetContent(sheet = sheet, isSaving = isSaving, canClose = canClose, onIntent = onIntent)
     }
 }
 
@@ -80,6 +82,7 @@ internal fun MealFoodEditSheet(
 internal fun ColumnScope.MealFoodEditSheetContent(
     sheet: MealFoodSheetUiState,
     isSaving: Boolean,
+    canClose: Boolean = !isSaving,
     onIntent: (MealDetailV2Intent) -> Unit,
 ) {
     val enabled = !isSaving
@@ -144,7 +147,7 @@ internal fun ColumnScope.MealFoodEditSheetContent(
             text = stringResource(R.string.history_food_sheet_cancel),
             onClick = { onIntent(MealDetailV2Intent.CancelFoodSheet) },
             style = NyummyButtonStyle.Neutral,
-            enabled = enabled,
+            enabled = canClose,
             modifier = Modifier.weight(1f),
         )
         NyummyButton(

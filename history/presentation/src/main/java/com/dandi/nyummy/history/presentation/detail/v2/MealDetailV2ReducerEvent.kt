@@ -23,6 +23,9 @@ sealed interface MealDetailV2ReducerEvent : ReducerEvent {
     data object ActionStarted : MealDetailV2ReducerEvent
     data object ActionFailed : MealDetailV2ReducerEvent
 
+    /** 식사를 지웠습니다. 잠금을 풀고 삭제 창을 닫습니다. */
+    data object DeleteSucceeded : MealDetailV2ReducerEvent
+
     data object FeedbackPromptShown : MealDetailV2ReducerEvent
     data class FeedbackRatingChanged(val halfSteps: Int) : MealDetailV2ReducerEvent
     data class FeedbackReasonSelected(val reason: AnalysisFeedbackReason) : MealDetailV2ReducerEvent
@@ -57,4 +60,13 @@ sealed interface MealDetailV2ReducerEvent : ReducerEvent {
     data object AddNameInputOpened : MealDetailV2ReducerEvent
     data class AddNameInputChanged(val text: String) : MealDetailV2ReducerEvent
     data object AddNameInputClosed : MealDetailV2ReducerEvent
+
+    /** 컷신 받기를 보내기 시작했습니다. */
+    data object CutsceneClaimStarted : MealDetailV2ReducerEvent
+
+    /** 결과를 모른 채 끝났습니다(연결 오류, 충돌, 서버 오류). 버튼을 남깁니다. */
+    data object CutsceneClaimUnsettled : MealDetailV2ReducerEvent
+
+    /** 받았거나 받을 수 없는 식사로 판명됐습니다. 버튼을 없앱니다. */
+    data object CutsceneClaimSettled : MealDetailV2ReducerEvent
 }

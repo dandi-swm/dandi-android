@@ -1,5 +1,8 @@
 package com.dandi.nyummy.history.presentation
 
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
+import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigHelper
+import com.dandi.nyummy.common.domain.remoteconfig.RemoteConfigKey
 import com.dandi.nyummy.common.domain.error.HttpResponseException
 import com.dandi.nyummy.common.domain.error.HttpResponseStatus
 import com.dandi.nyummy.common.domain.helper.CompanionMemoryHelper
@@ -222,3 +225,43 @@ internal class FakeMealV2Repository(var detail: MealDetailV2VO = MealDetailV2VO.
         return statuses.removeFirstOrNull() ?: MealAnalysisStatus.COMPLETED
     }
 }
+
+/** 컷신 받기만 쓰는 식사 음식 저장소. 받기 요청을 세고, 정한 결과나 오류를 차례로 돌려준다. */
+internal class FakeMealFoodRepository : com.dandi.nyummy.meal.domain.MealFoodRepository {
+    var cutscene: com.dandi.nyummy.meal.entity.MealCutsceneResultVO? = null
+    val claimErrors = ArrayDeque<Throwable>()
+    val claimed = mutableListOf<Long>()
+
+    /** 있으면 열릴 때까지 받기 응답을 붙잡는다(받는 중에 다른 일을 하는 경우). */
+    var claimGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    override suspend fun getFoundFoods(mealId: Long) = error("상세는 찾은 음식을 묻지 않는다")
+    override suspend fun submitFoods(mealId: Long, foods: List<com.dandi.nyummy.meal.entity.FoundFoodVO>) =
+        error("상세는 음식 고르기를 보내지 않는다")
+    override suspend fun claimCutscene(mealId: Long): com.dandi.nyummy.meal.entity.MealCutsceneResultVO? {
+        claimed += mealId
+        claimGate?.await()
+        claimErrors.removeFirstOrNull()?.let { throw it }
+        return cutscene
+    }
+    override suspend fun cancelMeal(mealId: Long) = Unit
+}
+
+internal class FakeAnalyticsHelper : com.dandi.nyummy.common.domain.analytics.AnalyticsHelper {
+    val events = mutableListOf<com.dandi.nyummy.common.domain.analytics.AnalyticsEvent>()
+    override fun logScreenView(screenName: String) = Unit
+    override fun logEvent(event: com.dandi.nyummy.common.domain.analytics.AnalyticsEvent) {
+        events += event
+    }
+}
+
+/** 도감 스위치를 [enabled]로 고정한 [CutsceneCollectionFeature]. */
+internal fun cutsceneCollectionFeatureOf(enabled: Boolean): CutsceneCollectionFeature =
+    CutsceneCollectionFeature(
+        object : RemoteConfigHelper {
+            override suspend fun sync() = Unit
+
+            @Suppress("UNCHECKED_CAST")
+            override fun <T> get(key: RemoteConfigKey<T>): T =
+                if (key == RemoteConfigKey.CutsceneCollectionEnabled) enabled as T else key.defaultValue
+        },
+    )

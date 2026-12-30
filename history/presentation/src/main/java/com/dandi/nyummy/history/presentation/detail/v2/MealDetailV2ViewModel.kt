@@ -1,6 +1,14 @@
 package com.dandi.nyummy.history.presentation.detail.v2
 
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
 import androidx.lifecycle.viewModelScope
+import com.dandi.nyummy.collection.domain.CollectionAcquiredPage
+import com.dandi.nyummy.collection.domain.CollectionReplayPage
+import com.dandi.nyummy.meal.domain.KnownCutscenes
+import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
+import com.dandi.nyummy.collection.entity.CutsceneBundle
+import com.dandi.nyummy.common.domain.analytics.AnalyticsEvent
+import com.dandi.nyummy.common.domain.analytics.AnalyticsHelper
 import com.dandi.nyummy.common.domain.helper.MessageHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
 import com.dandi.nyummy.common.domain.message.IconType
@@ -21,6 +29,9 @@ import com.dandi.nyummy.history.entity.MealFoodVO
 import com.dandi.nyummy.history.presentation.R
 import com.dandi.nyummy.history.presentation.detail.AnalysisFeedbackUiState
 import com.dandi.nyummy.history.presentation.detail.MealDetailMode
+import com.dandi.nyummy.meal.domain.ClaimMealCutsceneUseCase
+import com.dandi.nyummy.meal.domain.MealCutsceneClaim
+import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
@@ -48,6 +59,11 @@ class MealDetailV2ViewModel @Inject constructor(
     private val updateMealFood: UpdateMealFoodUseCase,
     private val deleteMealFood: DeleteMealFoodUseCase,
     private val awaitMealAnalysis: AwaitMealAnalysisUseCase,
+    private val claimMealCutscene: ClaimMealCutsceneUseCase,
+    private val cutsceneCollectionFeature: CutsceneCollectionFeature,
+    private val notifyCutsceneAcquired: NotifyCutsceneAcquiredUseCase,
+    private val knownCutscenes: KnownCutscenes,
+    private val analyticsHelper: AnalyticsHelper,
     private val navigationHelper: NavigationHelper,
     private val messageHelper: MessageHelper,
 ) : MviViewModel<MealDetailV2Intent, MealDetailV2UIState, MealDetailV2ReducerEvent>(MealDetailV2UIState()) {
@@ -55,6 +71,9 @@ class MealDetailV2ViewModel @Inject constructor(
     private var mealId: Long? = null
     private var loadJob: Job? = null
     private var pollJob: Job? = null
+
+    /** 받을 수 없는 식사라는 답 뒤에 다시 받는 중이다. 상세를 보일 수 없는 식사면 말없이 나가지 않고 계산 실패를 알린다. */
+    private var noticeWhenGone = false
 
     override fun onIntent(intent: MealDetailV2Intent) {
         when (intent) {
@@ -89,7 +108,7 @@ class MealDetailV2ViewModel @Inject constructor(
                 dispatch(MealDetailV2ReducerEvent.NutrientChanged(intent.nutrient, intent.text))
             MealDetailV2Intent.ClickDeleteFood -> deleteSheetFood()
             MealDetailV2Intent.CancelFoodSheet ->
-                if (!currentState.isSavingFoods) dispatch(MealDetailV2ReducerEvent.FoodSheetClosed)
+                if (currentState.canCloseFoodInput) dispatch(MealDetailV2ReducerEvent.FoodSheetClosed)
             MealDetailV2Intent.SaveFoodSheet -> saveFoodSheet()
 
             is MealDetailV2Intent.MoveFood -> moveFood(intent.fromIndex, intent.toIndex)
@@ -99,7 +118,9 @@ class MealDetailV2ViewModel @Inject constructor(
             is MealDetailV2Intent.ChangeAddName -> dispatch(MealDetailV2ReducerEvent.AddNameInputChanged(intent.text))
             MealDetailV2Intent.ConfirmAddFood -> addFood()
             MealDetailV2Intent.CancelAddFood ->
-                if (!currentState.isSavingFoods) dispatch(MealDetailV2ReducerEvent.AddNameInputClosed)
+                if (currentState.canCloseFoodInput) dispatch(MealDetailV2ReducerEvent.AddNameInputClosed)
+
+            MealDetailV2Intent.ClickClaimCutscene -> claimCutscene()
         }
     }
 
@@ -113,12 +134,18 @@ class MealDetailV2ViewModel @Inject constructor(
                 isLoading = false,
                 isLoadFailed = false,
                 isSavingFoods = false,
+                isResyncingFoods = false,
                 isCalculating = event.detail.meal.status.isCalculating,
+                // 화면에 있는 동안 받은 적 있는 true는 기억한다(다시 받은 식사가 false여도 버튼을 남긴다).
+                // 도감 스위치가 꺼졌으면 지금 출시된 앱처럼 이야기 보기 카드가 없다.
+                isCutsceneOffered = cutsceneCollectionFeature.isEnabled && (state.isCutsceneOffered || event.detail.meal.canClaimCutscene),
+                // 처음부터 계산 중인 식사에는 받기 카드를 보이지 않는다. 끝난 것을 한 번 보면 다시 계산하는 동안에도 자리를 둔다.
+                hasCompletedOnce = state.hasCompletedOnce || event.detail.meal.status == MealAnalysisStatus.COMPLETED,
             )
 
             // 이미 보여 주던 식사가 있으면 그대로 둔다(변경 뒤 다시 받기에 실패한 경우).
             MealDetailV2ReducerEvent.LoadFailed ->
-                state.copy(isLoading = false, isLoadFailed = state.meal == null, isSavingFoods = false)
+                state.copy(isLoading = false, isLoadFailed = state.meal == null, isSavingFoods = false, isResyncingFoods = false)
 
             MealDetailV2ReducerEvent.NameEditStarted -> state.meal?.let {
                 state.copy(mode = MealDetailMode.EditingName, nameDraft = it.name)
@@ -137,14 +164,16 @@ class MealDetailV2ViewModel @Inject constructor(
             MealDetailV2ReducerEvent.NameEditCanceled ->
                 if (state.isActionInFlight) state else state.copy(mode = MealDetailMode.Viewing, nameDraft = "")
 
+            // 컷신을 받는 중에는 지우지 않는다. 지운 뒤의 뒤로 가기가 재생 화면을 대신 닫는다.
             MealDetailV2ReducerEvent.DeleteRequested ->
-                if (state.meal == null) state else state.copy(mode = MealDetailMode.ConfirmingDelete)
+                if (!state.canDelete) state else state.copy(mode = MealDetailMode.ConfirmingDelete)
 
             MealDetailV2ReducerEvent.DeleteCanceled ->
                 if (state.isActionInFlight) state else state.copy(mode = MealDetailMode.Viewing)
 
             MealDetailV2ReducerEvent.ActionStarted -> state.copy(isActionInFlight = true)
             MealDetailV2ReducerEvent.ActionFailed -> state.copy(isActionInFlight = false)
+            MealDetailV2ReducerEvent.DeleteSucceeded -> state.copy(isActionInFlight = false, mode = MealDetailMode.Viewing)
 
             MealDetailV2ReducerEvent.FeedbackPromptShown -> state.copy(feedback = AnalysisFeedbackUiState())
             is MealDetailV2ReducerEvent.FeedbackRatingChanged ->
@@ -164,7 +193,11 @@ class MealDetailV2ViewModel @Inject constructor(
                 state.copy(isCalculating = true, isSavingFoods = false, foodSheet = null, addNameInput = null)
 
             MealDetailV2ReducerEvent.FoodsSaveStarted -> state.copy(isSavingFoods = true)
-            MealDetailV2ReducerEvent.FoodsSaveFailed -> state.copy(isSavingFoods = false)
+            // 보내지 못한 뒤 식사를 다시 받는 동안에도 저장과 지우기, 컷신 받기는 잠가 두고, 시트 닫기만 허용한다.
+            // 다시 받기가 끝나면(Loaded, LoadFailed) 풀린다. 서버가 다시 계산을 시작했는지 모르는 식사로 컷신을 받지 않으려는 것이라,
+            // 도감 스위치가 꺼졌으면 지금 출시된 앱처럼 바로 푼다.
+            MealDetailV2ReducerEvent.FoodsSaveFailed ->
+                if (cutsceneCollectionFeature.isEnabled) state.copy(isResyncingFoods = true) else state.copy(isSavingFoods = false)
 
             is MealDetailV2ReducerEvent.FoodSheetOpened ->
                 state.copy(foodSheet = MealFoodSheetUiState.of(event.food, event.canDelete))
@@ -188,6 +221,10 @@ class MealDetailV2ViewModel @Inject constructor(
                     state.copy(addNameInput = event.text)
                 }
             MealDetailV2ReducerEvent.AddNameInputClosed -> state.copy(addNameInput = null)
+
+            MealDetailV2ReducerEvent.CutsceneClaimStarted -> state.copy(isClaimingCutscene = true)
+            MealDetailV2ReducerEvent.CutsceneClaimUnsettled -> state.copy(isClaimingCutscene = false)
+            MealDetailV2ReducerEvent.CutsceneClaimSettled -> state.copy(isClaimingCutscene = false, isCutsceneOffered = false)
         }
 
     /** 화면이 다시 그려져 같은 식사로 또 들어와도 한 번만 받는다. */
@@ -217,9 +254,10 @@ class MealDetailV2ViewModel @Inject constructor(
     private fun onLoaded(detail: MealDetailV2VO, isFirstLoad: Boolean) {
         val status = detail.meal.status
         if (status != MealAnalysisStatus.COMPLETED && !status.isCalculating) {
-            navigationHelper.navigateToBack()
+            if (noticeWhenGone) leaveWithNotice(IconType.ERROR, R.string.history_detail_v2_calculation_failed) else navigationHelper.navigateToBack()
             return
         }
+        noticeWhenGone = false
         dispatch(MealDetailV2ReducerEvent.Loaded(detail))
         if (status.isCalculating) {
             awaitCalculation()
@@ -269,14 +307,21 @@ class MealDetailV2ViewModel @Inject constructor(
         }
     }
 
-    /** 지우면 기록 화면으로 돌아간다. 기록 화면은 다시 보일 때 그날 목록을 다시 읽는다. */
+    /**
+     * 지우면 기록 화면으로 돌아간다. 기록 화면은 다시 보일 때 그날 목록을 다시 읽는다.
+     * 돌아가기 전에 잠금을 풀고 삭제 창을 닫는다. 보내는 동안 알림으로 다른 화면이 위에 열려 뒤로 가기가 그 화면을 닫으면,
+     * 이 화면이 닫을 수 없는 삭제 창에 갇히기 때문이다.
+     */
     private fun confirmDelete() {
-        if (currentState.isActionInFlight) return
+        if (currentState.isActionInFlight || !currentState.canDelete) return
         val id = mealId ?: return
         dispatch(MealDetailV2ReducerEvent.ActionStarted)
         viewModelScope.launch {
             deleteMeal(id)
-                .onSuccess { navigationHelper.navigateToBack() }
+                .onSuccess {
+                    dispatch(MealDetailV2ReducerEvent.DeleteSucceeded)
+                    navigationHelper.navigateToBack()
+                }
                 .onFailure { dispatch(MealDetailV2ReducerEvent.ActionFailed) }
         }
     }
@@ -382,7 +427,72 @@ class MealDetailV2ViewModel @Inject constructor(
         if (status == MealAnalysisStatus.COMPLETED) load() else awaitCalculation()
     }
 
-    /** 변경을 보내지 못했다(안내는 UseCase가 했다). 화면이 낡았을 수 있어 식사를 다시 받는다. */
+    /**
+     * 컷신을 받는다. 누르는 동안 잠가 연타해도 한 번만 보낸다.
+     * - 받으면 버튼을 바로 없애고, 처음 얻었으면 새 컷신 획득 화면을 재생 밑에 깔아 두고 재생한다. 재생이 끝나거나 건너뛰면
+     *   획득 화면이, 처음이 아니면 이 화면이 다시 보인다. 앱이 모르는 컷신이면 재생하지 않고 앱을 업데이트해 달라고 안내한다.
+     * - 받을 수 없는 식사면(그 사이 계산이 실패했다) 식사를 다시 받고 버튼을 없앤다.
+     * - 결과를 모르면 안내는 UseCase가 하고, 버튼을 남긴다. 다시 누르면 식사를 다시 받지 않고 같은 요청을 보낸다.
+     */
+    private fun claimCutscene() {
+        val state = currentState
+        val id = mealId ?: return
+        if (!state.canClaimCutscene) return
+        // 다이얼로그가 떠 있거나 이름, 삭제를 보내는 중이면 받지 않는다. 그 변경이 끝나며 하는 뒤로 가기가 재생 화면을 닫을 수 있다.
+        if (state.isActionInFlight || state.mode != MealDetailMode.Viewing) return
+        dispatch(MealDetailV2ReducerEvent.CutsceneClaimStarted)
+        viewModelScope.launch {
+            val claim = claimMealCutscene.fromDetail(id)
+            analyticsHelper.logEvent(AnalyticsEvent.CutsceneClaim(source = CLAIM_SOURCE_DETAIL, result = claim.analyticsResult))
+            when (claim) {
+                is MealCutsceneClaim.Claimed -> {
+                    dispatch(MealDetailV2ReducerEvent.CutsceneClaimSettled)
+                    showCutscene(claim.cutscene)
+                }
+                // 버튼이 보였는데 받을 수 없으면 그 사이 계산이 실패한 것이다. 다시 받아 상세를 보일 수 없으면 계산 실패 안내를 하고 나간다.
+                MealCutsceneClaim.NotClaimable -> {
+                    dispatch(MealDetailV2ReducerEvent.CutsceneClaimSettled)
+                    noticeWhenGone = true
+                    load()
+                }
+                MealCutsceneClaim.TimedOut, MealCutsceneClaim.Failed ->
+                    dispatch(MealDetailV2ReducerEvent.CutsceneClaimUnsettled)
+            }
+        }
+    }
+
+    private fun showCutscene(cutscene: MealCutsceneResultVO) {
+        // 앱이 모르는 컷신도 서버 도감에는 들어갔다.
+        if (cutscene.isFirst) {
+            notifyCutsceneAcquired(cutscene.cutsceneId)
+            analyticsHelper.logEvent(
+                AnalyticsEvent.CutsceneAcquired(
+                    cutsceneId = cutscene.cutsceneId,
+                    bundleId = cutscene.bundleId,
+                    isBundleCompleted = cutscene.isBundleCompleted,
+                ),
+            )
+        }
+        if (!knownCutscenes.contains(cutscene.cutsceneId)) {
+            messageHelper.showSnackBar(iconType = IconType.WARNING, messageRes = R.string.history_detail_v2_cutscene_update_app)
+            return
+        }
+        if (cutscene.isFirst) {
+            navigationHelper.navigateTo(
+                CollectionAcquiredPage(
+                    cutsceneId = cutscene.cutsceneId,
+                    bundle = CutsceneBundle.fromId(cutscene.bundleId),
+                    bundleCollectedCount = cutscene.bundleCollectedCount,
+                    bundleTotalCount = cutscene.bundleTotalCount,
+                    isBundleCompleted = cutscene.isBundleCompleted,
+                    returnsToPrevious = true,
+                ),
+            )
+        }
+        navigationHelper.navigateTo(CollectionReplayPage(cutscene.cutsceneId, closesAtEnd = true))
+    }
+
+    /** 변경을 보내지 못했다(안내는 UseCase가 했다). 화면이 낡았을 수 있어 식사를 다시 받는다. 다 받을 때까지 고치기는 잠겨 있다. */
     private fun resyncAfterFailure() {
         dispatch(MealDetailV2ReducerEvent.FoodsSaveFailed)
         load()
@@ -400,6 +510,9 @@ private fun MealDetailV2UIState.withEditableFeedback(
 private fun MealDetailV2UIState.withEditableSheet(
     transform: (MealFoodSheetUiState) -> MealFoodSheetUiState,
 ): MealDetailV2UIState = if (isSavingFoods) this else withFoodSheet(transform)
+
+/** 분석 이벤트 `cutscene_claim`의 `source`. 식사 상세의 버튼으로 받았다. */
+private const val CLAIM_SOURCE_DETAIL = "detail"
 
 /** 상세를 받고 평가 카드를 띄우기까지 기다리는 시간. 상세를 먼저 보게 한 뒤 묻는다. */
 private const val FEEDBACK_PROMPT_DELAY_MILLIS = 1_500L
