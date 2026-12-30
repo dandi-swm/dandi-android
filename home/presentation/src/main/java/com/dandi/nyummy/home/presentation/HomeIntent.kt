@@ -20,6 +20,9 @@ sealed interface HomeIntent : MviIntent {
     /** 설정. */
     data object ClickSettings : HomeIntent
 
+    /** 연속 기록 배너 아래 마이룸 버튼. 마이룸은 하단 탭에서 빠지고 이 버튼으로 간다. */
+    data object ClickMyRoom : HomeIntent
+
     /** 홈이 화면에서 사라졌다. 마지막 방문 시각을 남긴다. */
     data object ScreenPaused : HomeIntent
 
@@ -44,7 +47,7 @@ sealed interface HomeIntent : MviIntent {
     /** 튜토리얼 카드를 눌렀다. 다음 대사로 넘긴다. 방 저장 안내의 마지막 대사면 냐미 건강 이야기로 간다. */
     data object TutorialAdvance : HomeIntent
 
-    /** 튜토리얼이 가리킨 곳을 눌렀다. 이동은 그 버튼이 하고, 우편 버튼·마이룸 탭 단계면 마친다. */
+    /** 튜토리얼이 가리킨 곳을 눌렀다. 이동은 그 버튼이 하고, 우편 버튼, 마이룸 버튼 단계면 마친다. */
     data object TutorialTargetClicked : HomeIntent
 
     /** 화면 오른쪽 위 건너뛰기를 눌렀다. 건너뛰기 확인을 띄운다. */

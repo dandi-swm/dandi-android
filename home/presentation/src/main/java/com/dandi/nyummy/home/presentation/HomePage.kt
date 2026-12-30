@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -23,17 +24,19 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dandi.nyummy.common.presentation.cat.withCatName
+import com.dandi.nyummy.common.presentation.coachmark.MainCoachMarkKeys
 import com.dandi.nyummy.common.presentation.coachmark.coachMarkTarget
 import com.dandi.nyummy.common.presentation.designsystem.theme.NyummyTheme
 import com.dandi.nyummy.common.presentation.room.fitRoomCard
 import com.dandi.nyummy.home.entity.HomeSummaryVO
 import com.dandi.nyummy.home.presentation.component.HomeHud
+import com.dandi.nyummy.home.presentation.component.HomeMyRoomButton
 import com.dandi.nyummy.home.presentation.component.HomeRoom
 import com.dandi.nyummy.home.presentation.component.HomeStreakBanner
 
 /**
- * 홈. 냐미가 사는 방이 화면 전체(시스템 바와 하단 내비 뒤까지)를 채우고, 그 위에 지갑과 우편, 설정 → 연속 기록 배너가
- * 뜬다. 식사 기록은 하단 내비 가운데 카메라로 들어간다.
+ * 홈. 냐미가 사는 방이 화면 전체(시스템 바와 하단 내비 뒤까지)를 채우고, 그 위에 지갑과 우편, 설정 → 연속 기록 배너,
+ * 마이룸 버튼이 뜬다. 식사 기록은 하단 내비 가운데 카메라로 들어간다.
  * 넓은 화면에서는 위 화면 요소의 폭을 480으로 묶어 가운데 둔다.
  */
 @Composable
@@ -113,11 +116,24 @@ internal fun HomeScreen(
             )
             Spacer(Modifier.height(NyummyTheme.spacing.s10))
             HomeStreakBanner(streakDays = uiState.summary.streakDays)
+            if (uiState.showsMyRoomButton) {
+                Spacer(Modifier.height(NyummyTheme.spacing.s10))
+                HomeMyRoomButton(
+                    onClick = { onIntent(HomeIntent.ClickMyRoom) },
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .offset(x = MyRoomButtonOverhang)
+                        .coachMarkTarget(MainCoachMarkKeys.MyRoomTab) { onIntent(HomeIntent.ClickMyRoom) },
+                )
+            }
         }
     }
 }
 
 private val ContentMaxWidth = 480.dp
+
+/** 마이룸 버튼(그림 칸 56)이 설정 버튼(40)과 가운데를 맞추려고 오른쪽 여백 밖으로 나가는 폭. */
+private val MyRoomButtonOverhang = 8.dp
 
 private val PreviewSummary = HomeSummaryVO(
     coinBalance = 1240,

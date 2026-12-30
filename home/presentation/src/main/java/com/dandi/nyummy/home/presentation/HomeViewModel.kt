@@ -10,9 +10,11 @@ import com.dandi.nyummy.cat.domain.GetCatLinesUseCase
 import com.dandi.nyummy.cat.domain.RefreshCatWeightUseCase
 import com.dandi.nyummy.cat.entity.CatAnimationSetVO
 import com.dandi.nyummy.cat.entity.CatLineVO
+import com.dandi.nyummy.collection.domain.NotifyCutsceneAcquiredUseCase
 import com.dandi.nyummy.common.domain.error.runSuspendCatching
 import com.dandi.nyummy.common.domain.helper.CompanionMemoryHelper
 import com.dandi.nyummy.common.domain.helper.NavigationHelper
+import com.dandi.nyummy.common.domain.remoteconfig.CutsceneCollectionFeature
 import com.dandi.nyummy.common.domain.helper.TutorialHelper
 import com.dandi.nyummy.common.domain.navigation.AppLinks
 import com.dandi.nyummy.common.entity.time.DeviceTime
@@ -26,6 +28,8 @@ import com.dandi.nyummy.home.domain.tti.HomeTTIPage
 import com.dandi.nyummy.home.entity.HomeSummaryVO
 import com.dandi.nyummy.mailbox.domain.MailboxPage
 import com.dandi.nyummy.meal.domain.SubmitTutorialMealUseCase
+import com.dandi.nyummy.meal.domain.TutorialMealResult
+import com.dandi.nyummy.room.domain.MyRoomPage
 import com.dandi.nyummy.settings.domain.SettingsPage
 import com.dandi.nyummy.shop.domain.CoinChargeTracker
 import com.dandi.nyummy.shop.domain.GetCoinChargeNoticeUseCase
@@ -37,6 +41,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -55,11 +60,16 @@ class HomeViewModel @Inject constructor(
     private val ttiHelper: TTIHelper,
     private val tutorialHelper: TutorialHelper,
     private val submitTutorialMeal: SubmitTutorialMealUseCase,
+    private val cutsceneCollectionFeature: CutsceneCollectionFeature,
+    private val notifyCutsceneAcquired: NotifyCutsceneAcquiredUseCase,
     private val getHomeNotices: GetHomeNoticesUseCase,
     private val closeHomeNotice: CloseHomeNoticeUseCase,
     private val getCoinChargeNotice: GetCoinChargeNoticeUseCase,
     private val coinChargeTracker: CoinChargeTracker,
-) : MviViewModel<HomeIntent, HomeUIState, HomeReducerEvent>(HomeUIState.empty) {
+) : MviViewModel<HomeIntent, HomeUIState, HomeReducerEvent>(
+    // 도감 스위치가 켜졌을 때만 마이룸이 하단 탭에서 빠지고 홈 버튼으로 간다.
+    HomeUIState.empty.copy(showsMyRoomButton = cutsceneCollectionFeature.isEnabled),
+) {
 
     init {
         // 홈 TTI: 요약 숫자와 냐미가 둘 다 보일 때까지. 요약 API 구간은 GetHomeSummaryUseCase 가 찍는다.
@@ -70,6 +80,9 @@ class HomeViewModel @Inject constructor(
     private var catAnimationsJob: Job? = null
     private var tutorialJob: Job? = null
     private var tutorialRecordJob: Job? = null
+
+    /** 건너뛴 튜토리얼 식사가 서버에 늦게 남았는지 홈 요약으로 다시 확인했는지. 이 화면에서 한 번만 한다. */
+    private var hasRecheckedSkippedMeal = false
 
     /** 새 소식 공지를 띄울지 정하는 일. 홈 요약을 처음 받은 뒤 한 번만 한다. */
     private var noticeJob: Job? = null
@@ -142,6 +155,7 @@ class HomeViewModel @Inject constructor(
             HomeIntent.ClickMail -> navigationHelper.navigateTo(MailboxPage)
             HomeIntent.ClickNotice -> Unit
             HomeIntent.ClickSettings -> navigationHelper.navigateTo(SettingsPage)
+            HomeIntent.ClickMyRoom -> navigationHelper.navigateTo(MyRoomPage)
             HomeIntent.ClickCat -> onCatTapped()
             is HomeIntent.CatLineRevealed -> dispatch(HomeReducerEvent.CatLineRevealed(intent.lineId))
             is HomeIntent.CatMotionFinished -> if (intent.playId == currentState.catPlayId) finishCatMotion()
@@ -273,7 +287,7 @@ class HomeViewModel @Inject constructor(
 
     /**
      * 요약을 받을 때마다 보여 줄 튜토리얼 단계를 고른다. 같은 단계를 보여 주는 중이면 대사 위치를 지킨다.
-     * 건너뛴 직후(냐미 건강 이야기만 남음) → 튜토리얼 식사 전 소개 → 우편 버튼 → 마이룸 탭 → 냐미 건강 이야기 순으로 본다.
+     * 건너뛴 직후(냐미 건강 이야기만 남음) → 튜토리얼 식사 전 소개 → 우편 버튼 → 마이룸 버튼 → 냐미 건강 이야기 순으로 본다.
      * 기능 플래그가 꺼진 기능의 단계는 그 자리에서 마친다. 나중에 켜져도 지난 사용자에게 갑자기 뜨지 않게 한다.
      * 서버의 튜토리얼 완료 여부는 식사 기록 화면이 읽을 수 있게 [TutorialHelper]에 옮겨 둔다.
      * 이 기기에서 튜토리얼 식사를 건너뛴 표시가 있으면 서버가 미완료라고 해도 소개를 띄우지 않고, 조용히 다시 보낸다.
@@ -286,7 +300,13 @@ class HomeViewModel @Inject constructor(
             tutorialRecordJob?.join()
             val isMealSkipped = tutorialHelper.isMealTutorialSkipped()
             if (isMealSkipped) {
-                if (summary.isTutorialCompleted) tutorialHelper.setMealTutorialSkipped(false) else resendSkippedTutorialMeal()
+                if (summary.isTutorialCompleted) {
+                    // 식사 기록 화면이 답을 다 기다리지 못하고 돌아왔지만 서버에는 남아 있었다. 이때도 빨간 점을 켠다.
+                    tutorialHelper.setMealTutorialSkipped(false)
+                    notifyTutorialCutsceneAcquired()
+                } else {
+                    resendSkippedTutorialMeal()
+                }
             }
             val pending = tutorialHelper.pendingSteps()
             val stage = when {
@@ -322,10 +342,26 @@ class HomeViewModel @Inject constructor(
 
     /**
      * 건너뛰었지만 서버에 남기지 못한 튜토리얼 식사를 다시 보낸다. 화면은 기다리지 않고, 얼마나 자주 보낼지는 UseCase가 정한다.
-     * 성공하면 홈 요약을 다시 읽어 첫 보상 상자가 온 우편 버튼에 배지를 단다. 실패하면 아무것도 보이지 않는다.
+     * 서버에 남았으면(이미 마쳤다는 응답 포함) 하단 탭 빨간 점을 켜고, 홈 요약을 다시 읽어 첫 보상 상자가 온 우편 버튼에 배지를 단다.
+     * 실패하면 아무것도 보이지 않는다. 다만 앞 요청을 서버가 아직 처리하는 중이라 실패했을 수 있어, 도감이 켜져 있으면 잠시 뒤
+     * 홈 요약을 한 번만 더 읽는다. 그사이 서버에 남았으면 [updateTutorial]이 빨간 점을 켠다.
      */
     private fun resendSkippedTutorialMeal() {
-        viewModelScope.launch { if (submitTutorialMeal.resendSkipped()) loadSummary() }
+        viewModelScope.launch {
+            if (submitTutorialMeal.resendSkipped()) {
+                notifyTutorialCutsceneAcquired()
+                loadSummary()
+            } else if (cutsceneCollectionFeature.isEnabled && !hasRecheckedSkippedMeal) {
+                hasRecheckedSkippedMeal = true
+                delay(SKIPPED_MEAL_RECHECK_MILLIS)
+                if (isScreenShown.value) loadSummary()
+            }
+        }
+    }
+
+    /** 튜토리얼 식사가 서버에 남으면 기본 컷신이 도감에 들어간다. 홈에 머물러 도감을 다시 읽지 않으므로 하단 탭 빨간 점을 바로 켠다. */
+    private fun notifyTutorialCutsceneAcquired() {
+        if (cutsceneCollectionFeature.isEnabled) notifyCutsceneAcquired(TUTORIAL_CUTSCENE_ID)
     }
 
     /** 다음 대사로 넘긴다. 방 저장 안내를 끝까지 보면 그 단계를 마치고 냐미 건강 이야기를 보인다. */
@@ -342,7 +378,7 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * 가리킨 곳을 눌렀다. 이동은 그 버튼이 한다. 우편 버튼과 마이룸 탭 단계는 이 홈 단계를 마치고 코치마크를 내린다
+     * 가리킨 곳을 눌렀다. 이동은 그 버튼이 한다. 우편 버튼과 마이룸 버튼 단계는 이 홈 단계를 마치고 코치마크를 내린다
      * (그 화면 단계를 마치지 않고 돌아오면 다음 요약에서 다시 가리킨다). 소개의 카메라 버튼은 서버가 마쳤다고 할 때까지 둔다.
      */
     private fun onTutorialTargetClicked() {
@@ -377,7 +413,11 @@ class HomeViewModel @Inject constructor(
         val beforeMeal = !currentState.summary.isTutorialCompleted
         tutorialRecordJob = viewModelScope.launch {
             tutorialHelper.skipToHealthStory()
-            if (beforeMeal) submitTutorialMeal.skip()
+            if (beforeMeal) {
+                submitTutorialMeal.skip().onSuccess {
+                    if (it is TutorialMealResult.Accepted) notifyTutorialCutsceneAcquired()
+                }
+            }
         }
     }
 
@@ -552,6 +592,8 @@ class HomeViewModel @Inject constructor(
     }
 
     private companion object {
+        /** 건너뛴 튜토리얼 식사를 서버가 마저 처리하기를 기다렸다가 다시 확인하기까지. */
+        const val SKIPPED_MEAL_RECHECK_MILLIS = 5_000L
         const val REACTION_REST_MILLIS = 600L
         const val TAP_BURST_WINDOW_MILLIS = 2_000L
         const val TAP_BURST_COUNT = 5
@@ -568,3 +610,6 @@ private val StepsBeforeStory = setOf(
     TutorialStep.ROOM,
     TutorialStep.HOME_ROOM_SAVED,
 )
+
+/** 튜토리얼 식사 뒤 서버가 도감에 넣는 기본 컷신(기본 띠욧). */
+private const val TUTORIAL_CUTSCENE_ID = 1
