@@ -1,0 +1,10 @@
+New reward scenes and a smoother mailbox.
+
+• New reward scenes
+See the reward box fly to the mailbox after a meal, and what you got when you open a box or claim mail.
+
+• Mailbox
+If loading fails, a message and "Try again" replace the blank screen. Fixed deleted mail reappearing. Double-tapping "Continue" no longer triggers "Claim all rewards".
+
+• Also
+You can log a meal even if the connection fails while you skip the first-meal guide. The Home eye button that hid on-screen buttons is gone.
