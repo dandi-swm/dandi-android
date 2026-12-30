@@ -1,5 +1,8 @@
 package com.dandi.nyummy.mailbox.presentation.list
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -46,6 +50,7 @@ import com.dandi.nyummy.common.presentation.jank.JankScrollWatcher
 import com.dandi.nyummy.mailbox.entity.MailCategory
 import com.dandi.nyummy.mailbox.presentation.R
 import com.dandi.nyummy.mailbox.presentation.model.MAIL_EXPIRING_DAYS
+import com.dandi.nyummy.mailbox.presentation.opening.RewardBoxOpeningDialog
 import kotlinx.collections.immutable.persistentListOf
 
 /**
@@ -99,9 +104,17 @@ internal fun MailboxScreen(
     }
     MailboxTutorialCoachMark(tutorial = uiState.tutorial, isBoxOpening = uiState.boxOpening != null, onIntent = onIntent)
     uiState.boxOpening?.let { opening ->
-        // 상자마다 새 장면으로 시작한다(닫히는 중 상태가 다음 상자로 넘어가지 않게).
+        // 상자마다 새 장면으로 시작한다.
         key(opening.mailId) {
-            RewardBoxOpeningDialog(opening = opening, onIntent = onIntent)
+            RewardBoxOpeningDialog(
+                chest = opening.chest,
+                isClaimAll = opening.isClaimAll,
+                mailTitle = opening.mailTitle,
+                title = stringResource(opening.titleRes),
+                rewards = opening.rewards,
+                failure = opening.failure,
+                onClose = { onIntent(MailboxIntent.CloseBoxOpening) },
+            )
         }
     }
 }
@@ -150,7 +163,8 @@ private fun MailItemsContent(
                     items(items.mails, key = { it.mailId }) { row ->
                         NyummySwipeToDelete(
                             onDelete = { onIntent(MailboxIntent.DeleteMail(row.mailId)) },
-                            modifier = Modifier.animateItem(),
+                            // 셋을 모두 끄면 목록이 행의 앞 위치를 잊어, 처음 지울 때 아래 행이 화면 밖에서 들어온다. 자리 이동만 끈다.
+                            modifier = Modifier.animateItem(placementSpec = if (items.slidesRows) RowSlideSpec else null),
                             enabled = row.isClaimed,
                         ) {
                             val isRewardBox = row.category == MailCategory.REWARD_BOX
@@ -259,6 +273,12 @@ private val ListTopGap = 12.dp
 private val EmptyAlignment = BiasAlignment(horizontalBias = 0f, verticalBias = -0.38f)
 
 private val ContentMaxWidth = 480.dp
+
+/** 지우거나 되살릴 때 다른 행이 새 자리로 미끄러지는 움직임. animateItem의 기본값과 같다. */
+private val RowSlideSpec = spring(
+    stiffness = Spring.StiffnessMediumLow,
+    visibilityThreshold = IntOffset.VisibilityThreshold,
+)
 
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable

@@ -15,8 +15,8 @@
     <string name="mailbox_load_retry">もう一度試す</string>
 
     <string name="mailbox_box_open_title">ごほうびを受け取りました！</string>
+    <string name="mailbox_box_purchase_title">アイテムを受け取りました！</string>
     <string name="mailbox_box_open_continue">続ける</string>
-    <string name="mailbox_box_content_description">ごほうびボックス</string>
     <string name="mailbox_box_reward_coin">+%1$,d</string>
     <string name="mailbox_box_reward_item_count">%1$s %2$d個</string>
     <string name="mailbox_box_reward_more_count">+%1$d</string>
@@ -24,6 +24,7 @@
     <string name="mailbox_box_failed_title">ごほうびを受け取れませんでした</string>
     <string name="mailbox_box_failed_body">しばらくしてからもう一度お試しください。</string>
     <string name="mailbox_box_failed_confirm">確認</string>
+    <string name="mailbox_already_gone">すでに受け取ったか、期限が切れたお届け物です</string>
 
     <string name="mailbox_tutorial_open_title">「開ける」を押してみる？</string>
     <string name="mailbox_tutorial_open_body">箱の中には何が入ってるかな</string>
@@ -33,8 +34,6 @@
     <string name="mailbox_tutorial_back_body">さあ、戻ってマイルームを飾ってみよう</string>
 
     <!-- 스낵바 -->
-    <string name="mailbox_already_gone">すでに受け取ったか、期限が切れたお届け物です</string>
-    <string name="mailbox_claim_failed">ごほうびを受け取れませんでした。しばらくしてからもう一度お試しください。</string>
     <string name="mailbox_deleted">お届け物を削除しました</string>
     <string name="mailbox_undo">元に戻す</string>
     <string name="mailbox_delete_failed">お届け物を削除できませんでした。しばらくしてからもう一度お試しください。</string>

@@ -1,6 +1,7 @@
 package com.dandi.nyummy.mailbox.presentation.list
 
 import com.dandi.nyummy.common.presentation.mvi.ReducerEvent
+import com.dandi.nyummy.common.presentation.reward.scene.ChestGrade
 import kotlinx.collections.immutable.ImmutableList
 
 sealed interface MailboxReducerEvent : ReducerEvent {
@@ -44,20 +45,17 @@ sealed interface MailboxReducerEvent : ReducerEvent {
     /** 튜토리얼을 띄우거나 바꾸거나 닫았다(null). */
     data class TutorialChanged(val tutorial: MailboxTutorialUiState?) : MailboxReducerEvent
 
-    /** 상자 열기 연출의 변화. 우편 목록은 바꾸지 않는다. */
+    /** 받기 장면의 변화. 우편 목록은 바꾸지 않는다. */
     sealed interface BoxOpeningEvent : MailboxReducerEvent
 
-    /** 상자를 열기 시작했다. 닫힌 상자가 무대에 나와 응답을 기다린다. */
+    /** 우편을 받기 시작했다. 닫힌 상자(없으면 빛)가 무대에 나와 응답을 기다린다. */
     data class BoxOpeningStarted(val opening: BoxOpeningUiState) : BoxOpeningEvent
 
-    /** 받은 보상이 왔다. 응답의 상자 번호로 그림을 다시 정한다. */
+    /** 받은 보상이 왔다. 상자 우편이면 응답의 상자 번호로 등급을 다시 정한다. */
     data class BoxOpeningOpened(
-        val closedImageUrl: String,
-        val openedImageUrl: String,
+        val chest: ChestGrade?,
         val rewards: ImmutableList<BoxRewardUiModel>,
     ) : BoxOpeningEvent
-
-    data object BoxOpeningRevealed : BoxOpeningEvent
 
     data class BoxOpeningFailed(val failure: BoxOpeningFailure) : BoxOpeningEvent
 

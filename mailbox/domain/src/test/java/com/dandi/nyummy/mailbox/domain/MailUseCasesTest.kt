@@ -64,13 +64,12 @@ class MailUseCasesTest {
     }
 
     @Test
-    fun `받기 중 서버 오류면 공통 안내를 한 번 띄우고 실패를 돌려준다`() = runBlocking {
+    fun `받기 중 서버 오류는 공통 안내 없이 실패만 돌려준다`() = runBlocking {
         repository.error = httpException(500)
 
-        val result = claimMail()(7L)
-
-        assertTrue(result.isFailure)
-        assertEquals(1, messageHelper.dialogs.size)
+        assertTrue(claimMail()(7L).isFailure)
+        assertTrue(claimAllMails()().isFailure)
+        assertTrue(messageHelper.dialogs.isEmpty())
     }
 
     @Test
