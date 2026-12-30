@@ -80,4 +80,17 @@ sealed class RemoteConfigKey<T>(
         serializer = String.serializer(),
         defaultValue = "",
     )
+
+    // ---- 냐미 이야기 도감(docs/remote-config-cutscene-collection.md) ----
+
+    /**
+     * 냐미 이야기 도감을 켤지. 꺼져 있으면 서버가 아직 도감 API를 모르는 지금 출시된 앱과 똑같이 동작한다.
+     * 값이 없거나, 받지 못했거나, Boolean으로 읽지 못하면 꺼짐이다. 한 번 정하면 그 실행 동안 바꾸지 않는다([CutsceneCollectionFeature]).
+     * 인트로로 시작하면 인트로가 받은 뒤에, 링크나 되살리기로 시작하면 화면이 뜰 때 받아 둔 값으로 정한다.
+     */
+    data object CutsceneCollectionEnabled : RemoteConfigKey<Boolean>(
+        key = "android_cutscene_collection_enabled",
+        serializer = Boolean.serializer(),
+        defaultValue = false,
+    )
 }
