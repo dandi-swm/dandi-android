@@ -10,8 +10,6 @@
     <string name="home_speech_waiting">Zzz… waiting for your first meal</string>
     <string name="home_speech_recorded">Yum! Thanks for taking care of me today</string>
     <!-- %1$s: AM/PM, %2$d: hour (1-12), %3$02d: minute -->
-    <string name="home_hide_ui">Show only %1$s</string>
-    <string name="home_show_ui">Show the screen again</string>
     <!-- Room preparation screen shown right after login -->
     <string name="home_prepare_headline_line1">%1$s is</string>
     <string name="home_prepare_headline_line2">tidying up the room!</string>

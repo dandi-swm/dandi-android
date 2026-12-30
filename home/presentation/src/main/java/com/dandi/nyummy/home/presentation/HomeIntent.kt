@@ -20,9 +20,6 @@ sealed interface HomeIntent : MviIntent {
     /** 설정. */
     data object ClickSettings : HomeIntent
 
-    /** 눈 버튼. 코인, 연속 기록, 말풍선, 하단 내비를 숨기고 냐미와 방만 보여 준다. 다시 누르면 돌아온다. */
-    data object ToggleUiHidden : HomeIntent
-
     /** 홈이 화면에서 사라졌다. 마지막 방문 시각을 남긴다. */
     data object ScreenPaused : HomeIntent
 

@@ -43,7 +43,7 @@ import kotlinx.collections.immutable.persistentListOf
  *   방 그림은 자리를 빈틈없이 덮고 아래를 기준으로 맞춘다. 자리가 세로로 길면 좌우가, 넓으면 위쪽이 잘린다.
  * - 냐미 크기와 위치는 방 그림이 커진 배율로 정해 화면 크기와 상관없이 늘 같은 바닥 자리에 앉는다.
  *   이 규칙은 마이룸과 함께 쓰는 [RoomCardLayout]에 있다.
- * - 대사는 냐미 머리 위 말풍선이다. [showSpeech]가 꺼지면(눈 버튼으로 화면 요소를 숨겼을 때) 감춘다.
+ * - 대사는 냐미 머리 위 말풍선이다.
  *
  * @param room 꾸민 방. null이면 아이템 없이 기본 빈 방만 그린다.
  * @param catMotion 서버에서 받은 냐미 동작. 받는 중이면 null이다.
@@ -60,7 +60,6 @@ internal fun HomeRoom(
     onCatMotionFinished: (playId: Int) -> Unit,
     onCatShown: () -> Unit,
     speech: String,
-    showSpeech: Boolean,
     modifier: Modifier = Modifier,
     speechKey: Any = speech,
     onSpeechRevealed: () -> Unit = {},
@@ -103,20 +102,18 @@ internal fun HomeRoom(
                 }
             }
         }
-        if (showSpeech) {
-            NyummyVoiceBubble(
-                text = speech,
-                typing = true,
-                lineKey = speechKey,
-                onRevealed = onSpeechRevealed,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = NyummyTheme.spacing.gutter)
-                    .widthIn(max = BubbleMaxWidth)
-                    // 말풍선 아래 끝을 냐미 그림 칸의 위 끝에 맞춘다. 동작마다 머리 높이가 달라도 냐미를 가리지 않는다.
-                    .offset(y = -(maxHeight - nyummyTop)),
-            )
-        }
+        NyummyVoiceBubble(
+            text = speech,
+            typing = true,
+            lineKey = speechKey,
+            onRevealed = onSpeechRevealed,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = NyummyTheme.spacing.gutter)
+                .widthIn(max = BubbleMaxWidth)
+                // 말풍선 아래 끝을 냐미 그림 칸의 위 끝에 맞춘다. 동작마다 머리 높이가 달라도 냐미를 가리지 않는다.
+                .offset(y = -(maxHeight - nyummyTop)),
+        )
     }
 }
 
@@ -231,7 +228,6 @@ private fun HomeRoomPreview() {
             onCatMotionFinished = {},
             onCatShown = {},
             speech = "냠냠! 오늘도 챙겨줘서 고마워",
-            showSpeech = true,
         )
     }
 }

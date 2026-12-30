@@ -10,8 +10,6 @@
     <string name="home_speech_waiting">すやすや… 最初のごはんを待ってるよ</string>
     <string name="home_speech_recorded">もぐもぐ！今日も用意してくれてありがとう</string>
     <!-- %1$s: 오전/오후, %2$d: 시(1~12), %3$02d: 분 -->
-    <string name="home_hide_ui">%1$sだけ見る</string>
-    <string name="home_show_ui">画面をもう一度表示</string>
     <!-- 로그인 직후 냐미 방 준비 화면 -->
     <string name="home_prepare_headline_line1">%1$sがお部屋を</string>
     <string name="home_prepare_headline_line2">片づけ中だよ！</string>
