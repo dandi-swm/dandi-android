@@ -9,7 +9,7 @@ import androidx.compose.runtime.Immutable
 val In = CubicBezierEasing(0.55f, 0f, 1f, 0.45f)
 val Out = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 val InOut = CubicBezierEasing(0.45f, 0f, 0.55f, 1f)
-internal val ExpoOut = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+val ExpoOut = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 val BackOut = CubicBezierEasing(0.34f, 1.48f, 0.64f, 1f)
 
 /** [time]초에 [value]다. [easing]은 여기서 다음 키까지 가는 곡선이다. */
@@ -39,7 +39,7 @@ class Reveal(val start: Float, val end: Float) {
 }
 
 /** [time]이 [start]와 [end] 사이 어디쯤인지(0..1). */
-internal fun progress(time: Float, start: Float, end: Float): Float =
+fun progress(time: Float, start: Float, end: Float): Float =
     ((time - start) / (end - start)).coerceIn(0f, 1f)
 
 fun lerp(from: Float, to: Float, amount: Float): Float = from + (to - from) * amount

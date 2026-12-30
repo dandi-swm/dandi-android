@@ -1,6 +1,7 @@
 package com.dandi.nyummy.common.presentation.reward.scene
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.geometry.Offset
 
 /** 화면 흔들림. [start]부터 [duration]초 동안 폭이 줄며 흔들린다. */
 @Immutable
@@ -45,6 +46,7 @@ class SceneCoin(
  * @property floorClosed 닫힌 동안 바닥에 비치는 빛 세기. [floorOpened]는 열린 뒤다
  * @property coneWidth 상자 입구에서 위로 번지는 빛의 너비. [coneHeight]는 높이다
  * @property motes 빛 알갱이 세기
+ * @property mouthFlash 상자 입구 바로 위에 흰빛을 한 겹 더 얹을지. 우편함 상자는 얹지 않는다
  */
 @Immutable
 class ChestLight(
@@ -56,13 +58,29 @@ class ChestLight(
     val coneWidth: Float,
     val coneHeight: Float,
     val motes: Float,
+    val mouthFlash: Boolean = true,
 )
+
+/** 닫힌 상자의 자세. [drop]은 바닥에서 뜬 높이(위가 음수), [seam]은 뚜껑 틈으로 새는 빛이다. */
+@Immutable
+class ClosedPose(val drop: Float = 0f, val rotation: Float = 0f, val scaleX: Float = 1f, val scaleY: Float = 1f, val seam: Float = 0f)
+
+/** 상자가 놓이는 자리. [floorY]는 바닥 높이, [size]는 상자 그림 한 변이다. */
+@Immutable
+class ChestPlace(val floorY: Float, val size: Float)
 
 /**
  * 상자 장면의 동작 값. 시각은 초, 길이는 390×844 화면의 pt다. iOS 앱과 같은 값이라 한쪽만 바꾸지 않는다.
  *
  * @property ajarEnd 뚜껑이 살짝 열린 그림을 보이는 끝 시각. [midEnd]까지 반쯤, 그 뒤로 활짝 열린 그림이다
- * @property flight 코인이 솟았다 떨어지기 시작할 때까지. [stream]은 보유 코인까지 빨려 가는 시간이다
+ * @property flight 코인이 솟았다 떨어지기 시작할 때까지. [stream]은 보유 코인([coinTarget]이 있으면 거기)까지 빨려 가는 시간이다
+ * @property coinPeak 솟는 시간 가운데 꼭대기에 닿는 때(0..1)
+ * @property coinSpinEnd 솟는 시간 가운데 정해진 만큼 다 도는 때(0..1)
+ * @property coinFallSpin 떨어지며 조금 더 도는 정도. 0이면 더 돌지 않는다
+ * @property coinTarget 코인이 모여 사라지는 자리. 보유 코인으로 들어가는 장면은 null이다
+ * @property cameraHeight 카메라가 다가가는 중심이 바닥에서 떨어진 높이
+ * @property waitPlace 무엇이 나올지 몰라 답을 기다리는 동안 두는 자리. 열리기 [ApproachSec]초 전부터 제자리로 옮겨 간다
+ * @property amountGlow 받은 수 뒤에서 번지는 빛의 세기. null이면 받은 수가 나타날 때 함께 켜진다
  */
 @Immutable
 class ChestSceneMotion(
@@ -97,7 +115,29 @@ class ChestSceneMotion(
     val light: ChestLight,
     val shake: CameraShake? = null,
     val goldWash: Track? = null,
-)
+    val floorY: Float = 654f,
+    val cameraHeight: Float = 105f,
+    val waitPlace: ChestPlace? = null,
+    val motes: List<Mote> = BundleMotes,
+    val coinPeak: Float = 0.54f,
+    val coinSpinEnd: Float = 0.85f,
+    val coinFallSpin: Float = 1f,
+    val coinTarget: Offset? = null,
+    val amountGlow: Track? = null,
+) {
+    fun closedAt(time: Float) = ClosedPose(dropY.at(time), rotation.at(time), scaleX.at(time), scaleY.at(time), seamGlow.at(time))
+
+    internal fun placeAt(time: Float): ChestPlace {
+        val from = waitPlace ?: return ChestPlace(floorY, chestSize)
+        val moved = InOut.transform(progress(time, burst - ApproachSec, burst))
+        return ChestPlace(lerp(from.floorY, floorY, moved), lerp(from.size, chestSize, moved))
+    }
+
+    companion object {
+        /** 답이 늦게 왔을 때 상자가 마지막으로 흔들리는 시간. 이만큼 지난 뒤 열린다. */
+        const val ApproachSec = 0.32f
+    }
+}
 
 /** 묶음 보상. 은색 상자, 코인 12개. */
 val BundleChestMotion = ChestSceneMotion(

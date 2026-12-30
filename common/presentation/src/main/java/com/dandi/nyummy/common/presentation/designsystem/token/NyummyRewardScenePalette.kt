@@ -3,7 +3,7 @@ package com.dandi.nyummy.common.presentation.designsystem.token
 import androidx.compose.ui.graphics.Color
 
 /**
- * 묶음 보상과 새 컷신 장면에서만 쓰는 색. 빛, 코인 옆면, 카드처럼 그림을 그리는 색이라 화면 색 토큰에 넣지 않는다.
+ * 상자와 새 컷신 장면에서만 쓰는 색. 빛, 코인 옆면, 카드처럼 그림을 그리는 색이라 화면 색 토큰에 넣지 않는다.
  * iOS 앱과 같은 값이라 한쪽만 바꾸지 않는다.
  */
 object NyummyRewardScenePalette {
@@ -59,6 +59,9 @@ object NyummyRewardScenePalette {
     val CardEdgeTop = Color(0xFFD9B166)
     val CardEdgeMiddle = Color(0xFFFFF3D1)
     val CardEdgeBottom = Color(0xFFB5893C)
+
+    /** 상자에서 나온 방 배경을 담는 카드의 테두리. */
+    val RoomCardRim = Color(0xFFF6E5BE)
 
     val Cream = Color(0xFFFFF9EC)
     val SubCream = Color(0xC7F6EAD0)
