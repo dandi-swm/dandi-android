@@ -71,6 +71,7 @@ internal fun MealFoodPickScreen(
             onConfirmNameInput = { onIntent(MealFoodPickIntent.ConfirmNameInput) },
             onSubmit = { onIntent(MealFoodPickIntent.ClickSubmit) },
             modifier = modifier,
+            showsSubmittingProgress = uiState.showsSubmittingProgress,
         )
     }
 }

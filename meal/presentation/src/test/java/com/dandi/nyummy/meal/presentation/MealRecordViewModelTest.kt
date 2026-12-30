@@ -1,6 +1,7 @@
 package com.dandi.nyummy.meal.presentation
 
 import com.dandi.nyummy.meal.entity.MealCutsceneResultVO
+import com.dandi.nyummy.collection.domain.CollectionAcquiredPage
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -362,6 +363,102 @@ class MealRecordViewModelTest {
         advanceUntilIdle()
 
         assertTrue(foodRepository.claimed.isEmpty())
+    }
+
+    @Test
+    fun `처음 얻은 컷신이면 연출을 마친 뒤 홈 대신 새 컷신 획득 화면으로 간다`() = runTest(testDispatcher) {
+        mealRepository.created = foundMeal(RewardBoxGrade.NONE)
+        foodRepository.claimCutscene = MealCutsceneResultVO(
+            cutsceneId = 45,
+            bundleId = "LATE_NIGHT",
+            isFirst = true,
+            bundleCollectedCount = 2,
+            bundleTotalCount = 10,
+        )
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickDone)
+
+        assertEquals(listOf("back", "to:${CollectionAcquiredPage.PATH}"), navigationHelper.calls)
+        assertEquals(1, analytics.events.count { it is AnalyticsEvent.CutsceneAcquired })
+    }
+
+    @Test
+    fun `이미 얻은 컷신이면 연출을 마친 뒤 홈으로 간다`() = runTest(testDispatcher) {
+        mealRepository.created = foundMeal(RewardBoxGrade.NONE)
+        foodRepository.claimCutscene = MealCutsceneResultVO(cutsceneId = 45, bundleId = "LATE_NIGHT", isFirst = false)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickDone)
+
+        assertEquals(BACK_TO_HOME, navigationHelper.calls)
+    }
+
+    @Test
+    fun `처음 얻은 컷신이면 연출 중에 닫아도 새 컷신 획득 화면으로 간다`() = runTest(testDispatcher) {
+        mealRepository.created = foundMeal(RewardBoxGrade.NONE)
+        foodRepository.claimCutscene = MealCutsceneResultVO(cutsceneId = 45, bundleId = "LATE_NIGHT", isFirst = true)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickClose)
+
+        assertEquals(listOf("back", "to:${CollectionAcquiredPage.PATH}"), navigationHelper.calls)
+    }
+
+    @Test
+    fun `켰다가 끈 뒤 되살아난 연출은 처음 얻은 컷신이어도 홈으로 간다`() = runTest(testDispatcher) {
+        mealRepository.created = foundMeal(RewardBoxGrade.NONE)
+        foodRepository.claimCutscene = MealCutsceneResultVO(cutsceneId = 45, bundleId = "LATE_NIGHT", isFirst = true)
+        val savedState = SavedStateHandle()
+        val before = createViewModel(savedState = savedState, collectionEnabled = true)
+        submitPhoto(before)
+        before.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        // 시스템이 앱을 종료했고, 돌아왔을 때는 스위치가 꺼져 있다.
+        val restored = createViewModel(savedState = savedState, collectionEnabled = false)
+        advanceUntilIdle()
+        navigationHelper.calls.clear()
+        restored.onIntent(MealRecordIntent.ClickClose)
+
+        assertEquals(BACK_TO_HOME, navigationHelper.calls)
+    }
+
+    @Test
+    fun `이미 얻은 컷신이면 연출 중에 닫으면 홈으로 간다`() = runTest(testDispatcher) {
+        mealRepository.created = foundMeal(RewardBoxGrade.NONE)
+        foodRepository.claimCutscene = MealCutsceneResultVO(cutsceneId = 45, bundleId = "LATE_NIGHT", isFirst = false)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickClose)
+
+        assertEquals(BACK_TO_HOME, navigationHelper.calls)
+    }
+
+    @Test
+    fun `앱이 모르는 컷신을 처음 얻었으면 획득 화면 없이 홈으로 간다`() = runTest(testDispatcher) {
+        mealRepository.created = foundMeal(RewardBoxGrade.NONE)
+        foodRepository.claimCutscene = MealCutsceneResultVO(cutsceneId = 60, bundleId = "SEASON", isFirst = true)
+        val viewModel = createViewModel()
+        submitPhoto(viewModel)
+        viewModel.onIntent(MealRecordIntent.ClickTakeFoods)
+        advanceUntilIdle()
+
+        viewModel.onIntent(MealRecordIntent.ClickDone)
+
+        assertEquals(BACK_TO_HOME, navigationHelper.calls)
     }
 
     @Test
